@@ -2,7 +2,8 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#3ba7c9">
 <title>Panel Problem Produksi</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap');
@@ -270,9 +271,16 @@ tr:hover td{ background:var(--card-soft); }
 .photo-card .info .meta{ font-family:'Nunito',sans-serif; font-size:11px; color:var(--text-dim); margin-bottom:6px; font-weight:700; }
 .photo-card .info .desc{ font-size:12.5px; color:var(--text); line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-weight:600; }
 
-.lightbox{ position:fixed; inset:0; background:rgba(20,30,45,.9); display:none; align-items:center; justify-content:center; z-index:999; padding:36px; cursor:zoom-out; }
+.lightbox{ position:fixed; inset:0; background:rgba(20,30,45,.92); display:none; align-items:center; justify-content:center; z-index:999; padding:0; cursor:default; touch-action:none; user-select:none; -webkit-user-select:none; overflow:hidden; }
 .lightbox.show{ display:flex; }
-.lightbox img{ max-width:100%; max-height:100%; border-radius:16px; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+.lightbox img{ max-width:92vw; max-height:82vh; border-radius:12px; box-shadow:0 20px 60px rgba(0,0,0,.5); cursor:grab; transform-origin:50% 50%; will-change:transform; -webkit-user-drag:none; user-select:none; }
+.lightbox img.grabbing{ cursor:grabbing; }
+.lb-toolbar{ position:absolute; top:calc(12px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:6px; background:rgba(255,255,255,.14); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); padding:6px 8px; border-radius:14px; z-index:2; max-width:96vw; }
+.lb-toolbar button{ border:none; background:rgba(255,255,255,.18); color:#fff; min-width:36px; height:36px; border-radius:10px; font-size:17px; font-weight:800; cursor:pointer; font-family:'Nunito',sans-serif; padding:0 10px; }
+.lb-toolbar button:hover{ background:rgba(255,255,255,.34); }
+.lb-toolbar button.lb-close{ background:rgba(240,104,124,.85); }
+.lb-toolbar span{ color:#fff; font-size:12px; font-weight:700; min-width:46px; text-align:center; font-family:'Nunito',sans-serif; }
+.lb-hint{ position:absolute; bottom:calc(14px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); color:rgba(255,255,255,.72); font-size:12px; font-weight:600; white-space:nowrap; pointer-events:none; }
 
 /* PALLET */
 .pallet-row{ display:flex; align-items:center; gap:8px; background:var(--card-soft); border:1.5px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px; flex-wrap:wrap; }
@@ -462,9 +470,153 @@ tr.high-reject td.mono.pct-cell{ color:var(--red); font-weight:800; }
 .ringkasan-filter select{ width:auto; min-width:240px; }
 .ringkasan-filter .info{ color:var(--text-dim); font-size:12px; font-weight:600; }
 .ringkasan-filter .spacer{ flex:1; }
+
+/* ================= LOGIN ================= */
+body.locked .sidebar, body.locked header.top, body.locked main{ display:none !important; }
+.login-overlay{
+  position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center;
+  padding:16px; overflow:auto; min-height:100vh; min-height:100dvh;
+}
+.login-card{
+  width:min(400px,100%); background:#fff; border-radius:24px; padding:32px 28px 26px;
+  box-shadow:0 20px 60px rgba(43,58,85,.18); text-align:center;
+}
+.login-logo{
+  width:64px; height:64px; border-radius:20px; margin:0 auto 14px; font-size:32px;
+  background:linear-gradient(135deg,var(--sidebar),var(--sidebar-2));
+  display:flex; align-items:center; justify-content:center; box-shadow:0 8px 20px rgba(59,167,201,.35);
+}
+.login-card h1{ margin:0 0 4px; font-size:20px; font-weight:800; color:var(--text); }
+.login-sub{ margin:0 0 22px; font-size:13px; color:var(--text-dim); font-weight:600; }
+.login-card label{ display:block; text-align:left; font-size:12px; font-weight:700; color:var(--text-dim); margin:0 0 6px; }
+.login-card input{
+  width:100%; padding:12px 14px; border:1.5px solid var(--line-2); border-radius:12px; background:var(--card-soft);
+  font-family:'Nunito',sans-serif; font-size:16px; font-weight:600; color:var(--text); margin:0 0 14px; outline:none;
+}
+.login-card input:focus{ border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-soft); background:#fff; }
+.pw-wrap{ position:relative; }
+.pw-wrap input{ padding-right:46px; }
+.pw-wrap button{
+  position:absolute; right:6px; top:4px; width:38px; height:38px; border:none; background:transparent;
+  cursor:pointer; font-size:17px; border-radius:10px; opacity:.7;
+}
+.pw-wrap button:hover{ opacity:1; background:var(--blue-soft); }
+.login-error{
+  background:var(--red-soft); color:#c0394f; font-size:12.5px; font-weight:700; border-radius:10px;
+  padding:9px 12px; margin:0 0 14px; text-align:left;
+}
+.login-btn{
+  width:100%; border:none; border-radius:12px; padding:13px; font-family:'Nunito',sans-serif; font-size:15px;
+  font-weight:800; color:#fff; background:var(--blue); cursor:pointer; box-shadow:0 8px 18px rgba(74,159,224,.35);
+  transition:transform .15s, opacity .15s;
+}
+.login-btn:hover{ transform:translateY(-1px); }
+.login-btn:disabled{ opacity:.6; cursor:wait; transform:none; }
+.login-foot{ margin-top:16px; font-size:11.5px; color:var(--text-soft); font-weight:600; }
+
+/* ================= IKAN KOI ================= */
+#koi{ position:fixed; left:0; top:0; z-index:55; pointer-events:none; max-width:none !important; }
+body.koi-off #koi{ display:none; }
+#btnKoi{ opacity:.9; }
+body.koi-off #btnKoi{ opacity:.45; }
+
+/* ================= RESPONSIVE ================= */
+html{ -webkit-text-size-adjust:100%; }
+img,canvas,svg{ max-width:100%; }
+canvas{ height:auto; }
+@media(max-width:900px){
+  .form-grid[style*="1fr 1fr 1fr 1fr"], .form-grid[style*="repeat(4"]{ grid-template-columns:1fr 1fr !important; }
+  .top-inner{ padding:14px 18px 8px; }
+  nav.tabs{ padding:0 18px 12px; }
+  main{ padding-right:18px; }
+}
+@media(max-width:700px){
+  /* sidebar -> bar navigasi bawah */
+  .sidebar{
+    top:auto; right:0; width:100%; height:calc(62px + env(safe-area-inset-bottom));
+    flex-direction:row; justify-content:flex-start; gap:4px; border-radius:20px 20px 0 0;
+    padding:9px 10px calc(9px + env(safe-area-inset-bottom)); overflow-x:auto; overflow-y:hidden;
+    box-shadow:0 -6px 24px rgba(59,167,201,.25);
+  }
+  .sidebar .sb-brand{ display:none; }
+  .sidebar .sb-btn{ flex:0 0 42px; width:42px; height:42px; font-size:18px; }
+  .sidebar .sb-spacer{ flex:1 0 6px; }
+  header.top{ margin-left:0; }
+  .top-inner{ padding:12px 14px 6px; gap:10px; }
+  .brand .title-brand{ font-size:14.5px; }
+  .week-nav{ width:100%; gap:8px; }
+  .period-toggle{ margin-right:0; width:100%; }
+  .period-btn{ flex:1; padding:7px 4px; }
+  .week-range{ min-width:0; flex:1; }
+  .custom-range{ margin-left:0; width:100%; flex-wrap:wrap; }
+  .custom-range input[type=date]{ flex:1; min-width:130px; }
+  nav.tabs{ display:none; }
+  main{ padding:6px 12px calc(90px + env(safe-area-inset-bottom)) 12px; }
+  .panel{ padding:16px 14px; border-radius:18px; overflow-x:auto; }
+  .kpi-grid, .dash-grid .kpi-grid{ gap:10px; }
+  .barrow{ grid-template-columns:84px 1fr 36px; gap:8px; }
+  .form-grid{ grid-template-columns:1fr !important; }
+  input, select, textarea{ font-size:16px !important; }   /* cegah auto-zoom di iPhone */
+  .btn{ min-height:40px; }
+  .ringkasan-filter select, .project-summary-row select, .filters select, .filters input{ width:100%; min-width:0; }
+  .master-cols{ grid-template-columns:1fr; }
+  .plog-summary{ grid-template-columns:22px 52px 1fr auto; gap:8px; padding:10px; }
+  .plog-summary-meta{ display:none; }
+  .pl-cmp-grid, .pl-proc-grid.pl-wide, .pl-cmp-cols{ grid-template-columns:1fr; }
+  .gallery-grid{ grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .lightbox{ padding:12px; }
+  .toast{ left:12px; right:12px; bottom:calc(76px + env(safe-area-inset-bottom)); text-align:center; }
+  .login-card{ padding:26px 20px 22px; }
+}
+@media(min-width:1700px){
+  .top-inner, nav.tabs, main{ max-width:1560px; }
+}
+
+
+/* ===== Perubahan: warna Total Reject, Hot List dengan foto & QC ===== */
+:root{ --reject-color:#d9304f; }
+td.reject-cell, tr.high-reject td.reject-cell{ color:var(--reject-color) !important; font-weight:800; }
+.hot-thumbs{ display:flex; gap:6px; flex-shrink:0; }
+.hot-photo{ display:flex; flex-direction:column; align-items:center; gap:3px; }
+.hot-photo img, .hot-photo .hot-thumb-empty{ width:58px; height:58px; border-radius:12px; object-fit:cover; }
+.hot-photo span{ font-size:9px; font-weight:800; color:var(--text-soft); font-family:'Nunito',sans-serif; text-transform:uppercase; letter-spacing:.3px; }
+.hot-qc{ display:inline-block; font-size:11px; font-weight:800; color:var(--blue); background:var(--blue-soft); border-radius:8px; padding:2px 9px; margin-bottom:6px; }
+@media(max-width:700px){
+  .hot-row{ flex-wrap:wrap; gap:10px; }
+  .hot-info{ flex:1 1 150px; }
+  .hot-photo img, .hot-photo .hot-thumb-empty{ width:52px; height:52px; }
+  .hot-stats{ flex:1 1 100%; text-align:left; display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .lb-hint{ display:none; }
+  .lb-toolbar button{ min-width:34px; padding:0 8px; }
+}
+
+.photo-preview.show{ cursor:zoom-in; }
+.photo-preview.show:hover{ box-shadow:0 0 0 2px var(--blue); }
 </style>
 </head>
-<body>
+<body class="locked">
+
+<!-- IKAN KOI -->
+<canvas id="koi" aria-hidden="true"></canvas>
+
+<!-- LOGIN -->
+<div id="loginOverlay" class="login-overlay">
+  <form id="loginForm" class="login-card" novalidate>
+    <div class="login-logo">🏭</div>
+    <h1>Panel Problem Produksi</h1>
+    <p class="login-sub">Silakan masuk untuk melanjutkan</p>
+    <label for="loginEmail">Username</label>
+    <input id="loginEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Username" required>
+    <label for="loginPass">Password</label>
+    <div class="pw-wrap">
+      <input id="loginPass" type="password" autocomplete="current-password" placeholder="Password" required>
+      <button type="button" id="pwToggle" aria-label="Tampilkan password" title="Tampilkan / sembunyikan">👁</button>
+    </div>
+    <div id="loginError" class="login-error hidden" role="alert"></div>
+    <button type="submit" class="login-btn" id="loginBtn">Masuk</button>
+    <div class="login-foot">Akses hanya untuk pengguna terdaftar</div>
+  </form>
+</div>
 
 <!-- SIDEBAR -->
 <aside class="sidebar">
@@ -478,7 +630,8 @@ tr.high-reject td.mono.pct-cell{ color:var(--red); font-weight:800; }
   <button class="sb-btn" data-tab="data" title="Data Lengkap">🗂️</button>
   <button class="sb-btn" data-tab="master" title="Master Data">⚙️</button>
   <div class="sb-spacer"></div>
-  <button class="sb-btn sb-exit" title="Keluar">⏻</button>
+  <button class="sb-btn" id="btnKoi" title="Ikan koi &amp; teratai: hidup / mati (klik 2x di layar = beri makan)">🐟</button>
+  <button class="sb-btn sb-exit" id="btnLogout" title="Keluar">⏻</button>
 </aside>
 
 <header class="top">
@@ -819,7 +972,19 @@ tr.high-reject td.mono.pct-cell{ color:var(--red); font-weight:800; }
 </main>
 
 <div class="toast" id="toast"></div>
-<div class="lightbox" id="lightbox"><img id="lightboxImg" src="" alt="Foto diperbesar"></div>
+<div class="lightbox" id="lightbox">
+  <div class="lb-toolbar">
+    <button type="button" data-act="zout" title="Perkecil (-)">−</button>
+    <span id="lbZoom">100%</span>
+    <button type="button" data-act="zin" title="Perbesar (+)">+</button>
+    <button type="button" data-act="rl" title="Putar ke kiri (Shift+R)">⟲</button>
+    <button type="button" data-act="rr" title="Putar ke kanan (R)">⟳</button>
+    <button type="button" data-act="reset" title="Kembalikan (0)">Reset</button>
+    <button type="button" data-act="close" class="lb-close" title="Tutup (Esc)">✕</button>
+  </div>
+  <img id="lightboxImg" src="" alt="Foto diperbesar" draggable="false">
+  <div class="lb-hint">Scroll = zoom · Seret = geser · Klik 2x = zoom cepat · ⟲ ⟳ = putar</div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -830,7 +995,10 @@ const SUPABASE_URL = 'https://esukioascntyyoslcyzg.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_3L32XQnIQt8WN3KUjW39dw_bIPqekh8';
 
 const isSupabaseConfigured = !SUPABASE_URL.includes('GANTI_DENGAN') && !SUPABASE_ANON_KEY.includes('GANTI_DENGAN');
-const sb = isSupabaseConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+/* Sesi login disimpan di sessionStorage: otomatis hilang saat tab/browser ditutup (refresh tetap login) */
+let authStorage; try{ authStorage = window.sessionStorage; }catch(e){ authStorage = undefined; }
+try{ Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k)); }catch(e){}  // buang sesi lama yang tersimpan permanen
+const sb = isSupabaseConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: authStorage, persistSession: true, autoRefreshToken: true } }) : null;
 
 function ensureConfigured(){ if(!sb){ showToast('Supabase belum dikonfigurasi.'); return false; } return true; }
 
@@ -1202,9 +1370,93 @@ document.getElementById('f-qty-production').addEventListener('input', updateReje
 document.getElementById('f-total-reject').addEventListener('input', updateRejectPreview);
 
 /* LIGHTBOX */
-function openLightbox(url){ if(!url) return; document.getElementById('lightboxImg').src = url; document.getElementById('lightbox').classList.add('show'); }
-document.getElementById('lightbox').addEventListener('click', ()=>{ document.getElementById('lightbox').classList.remove('show'); document.getElementById('lightboxImg').src = ''; });
-document.addEventListener('keydown', (e)=>{ if(e.key==='Escape'){ const lb = document.getElementById('lightbox'); if(lb.classList.contains('show')){ lb.classList.remove('show'); document.getElementById('lightboxImg').src=''; } } });
+/* LIGHTBOX: zoom (scroll / cubit), geser (seret), putar (tombol / R) */
+const LB = (()=>{
+  const box = document.getElementById('lightbox'), img = document.getElementById('lightboxImg'), zl = document.getElementById('lbZoom');
+  const MIN = .2, MAX = 10;
+  let s = 1, tx = 0, ty = 0, rot = 0, moved = false, drag = null, pinch = null, tmr = null;
+  const pts = new Map();
+  function apply(){ img.style.transform = `translate(${tx}px,${ty}px) rotate(${rot}deg) scale(${s})`; zl.textContent = Math.round(s*100) + '%'; }
+  function smooth(){ img.style.transition = 'transform .18s ease'; clearTimeout(tmr); tmr = setTimeout(()=>{ img.style.transition = ''; }, 220); }
+  function reset(animated){ if(animated) smooth(); s = 1; tx = 0; ty = 0; rot = 0; apply(); }
+  function zoomAt(f, px, py){
+    const r = box.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2;
+    const s2 = Math.min(MAX, Math.max(MIN, s*f)), k = s2/s;
+    tx = (px-cx) - k*((px-cx) - tx); ty = (py-cy) - k*((py-cy) - ty); s = s2; apply();
+  }
+  function zoomCenter(f){ const r = box.getBoundingClientRect(); zoomAt(f, r.left + r.width/2, r.top + r.height/2); }
+  function rotate(d){ smooth(); rot += d; apply(); }
+  function open(url){
+    if(!url) return;
+    img.style.transition = ''; reset(false);
+    img.src = url; box.classList.add('show'); document.body.style.overflow = 'hidden';
+  }
+  function close(){ box.classList.remove('show'); img.src = ''; document.body.style.overflow = ''; pts.clear(); drag = null; pinch = null; }
+  const isOpen = ()=> box.classList.contains('show');
+
+  box.addEventListener('wheel', e=>{
+    e.preventDefault();
+    const dy = e.deltaMode === 1 ? e.deltaY*16 : e.deltaY;
+    zoomAt(Math.exp(-dy * (e.ctrlKey ? .01 : .0015)), e.clientX, e.clientY);
+  }, { passive:false });
+
+  box.addEventListener('pointerdown', e=>{
+    if(e.target.closest('.lb-toolbar')) return;
+    pts.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    try{ box.setPointerCapture(e.pointerId); }catch(_){}
+    if(pts.size === 1){ moved = false; drag = { x:e.clientX, y:e.clientY, tx, ty }; if(e.target === img) img.classList.add('grabbing'); }
+    else if(pts.size === 2){
+      const [a,b] = [...pts.values()];
+      pinch = { d: Math.hypot(a.x-b.x, a.y-b.y) || 1, s, mx:(a.x+b.x)/2, my:(a.y+b.y)/2 }; drag = null; moved = true;
+    }
+  });
+  box.addEventListener('pointermove', e=>{
+    if(!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    if(pinch && pts.size >= 2){
+      const [a,b] = [...pts.values()], d = Math.hypot(a.x-b.x, a.y-b.y) || 1, mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
+      zoomAt((d/pinch.d*pinch.s)/s, mx, my);
+      tx += mx - pinch.mx; ty += my - pinch.my; pinch.mx = mx; pinch.my = my; apply();
+    }else if(drag){
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if(Math.hypot(dx,dy) > 4) moved = true;
+      tx = drag.tx + dx; ty = drag.ty + dy; apply();
+    }
+  });
+  function up(e){
+    if(!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId); img.classList.remove('grabbing');
+    if(pts.size < 2) pinch = null;
+    if(pts.size === 1){ const [p] = [...pts.values()]; drag = { x:p.x, y:p.y, tx, ty }; }
+    else if(pts.size === 0){
+      drag = null;
+      if(!moved && e.type === 'pointerup' && e.target === box) close();       // klik area gelap = tutup
+    }
+  }
+  box.addEventListener('pointerup', up);
+  box.addEventListener('pointercancel', up);
+  img.addEventListener('dblclick', e=>{ if(s > 1.05) reset(true); else { smooth(); zoomAt(2.5, e.clientX, e.clientY); } });
+  box.querySelector('.lb-toolbar').addEventListener('click', e=>{
+    const b = e.target.closest('button[data-act]'); if(!b) return;
+    ({ zin:()=>zoomCenter(1.35), zout:()=>zoomCenter(1/1.35), rl:()=>rotate(-90), rr:()=>rotate(90), reset:()=>reset(true), close })[b.dataset.act]();
+  });
+  document.addEventListener('keydown', e=>{
+    if(!isOpen()) return;
+    if(e.key === 'Escape') close();
+    else if(e.key === '+' || e.key === '=') zoomCenter(1.25);
+    else if(e.key === '-') zoomCenter(1/1.25);
+    else if(e.key === '0') reset(true);
+    else if(e.key === 'r' || e.key === 'R') rotate(e.shiftKey ? -90 : 90);
+  });
+  return { open, close };
+})();
+function openLightbox(url){ LB.open(url); }
+/* Pratinjau foto yang baru dipilih (form Input Harian, Foto Palet, Problem Log) juga bisa diperbesar */
+document.addEventListener('click', e=>{
+  const img = e.target.closest && e.target.closest('img.photo-preview.show, .pl-thumb img');
+  if(!img || img.hasAttribute('data-lightbox') || !img.getAttribute('src')) return;   // yang punya data-lightbox sudah ditangani sendiri
+  e.preventDefault(); openLightbox(img.src);
+});
 
 function photoCardHtml(e){
   const col = (url, label) => url ? `<div class="photo-col"><span class="cap">${label}</span><img src="${esc(url)}" data-lightbox="${esc(url)}" alt="${label}"></div>` : `<div class="photo-col"><span class="cap">${label}</span><div class="no-photo">Tidak ada foto</div></div>`;
@@ -1383,8 +1635,9 @@ function renderHotlistReject(wk){
     const rowStyle = rank>3 ? `style="border-left:4px solid ${rankColor};"` : '';
     const barPct = maxPct>0 ? Math.round((r.pct/maxPct)*100) : 0;
     const fire = rank===1 ? '🔥🔥🔥' : rank===2 ? '🔥🔥' : rank===3 ? '🔥' : '';
-    const thumb = e.photoNc ? `<img class="hot-thumb" src="${esc(e.photoNc)}" data-lightbox="${esc(e.photoNc)}" alt="Foto NC">` : `<div class="hot-thumb hot-thumb-empty">NC</div>`;
-    return `<div class="hot-row ${rankCls}" ${rowStyle}><div class="hot-rank">#${rank}</div>${thumb}<div class="hot-info"><div class="hot-name">${esc(e.machine)} · ${esc(e.problemType)} ${fire?'<span class="hot-fire">'+fire+'</span>':''}</div><div class="hot-sub">${esc(e.date)}${e.projectNumber?' · '+esc(e.projectNumber):''}</div><div class="hot-bar-wrap"><div class="hot-bar" style="width:${barPct}%;${rank>3?`background:${rankColor};`:''}"></div></div></div><div class="hot-stats"><div class="hot-reject">${r.pct.toFixed(2)}%</div><div class="hot-pct">${e.totalReject.toLocaleString('id-ID')} / ${e.qtyProduction.toLocaleString('id-ID')} unit</div></div></div>`;
+    const ph = (url,label)=> `<div class="hot-photo">${url ? `<img class="hot-thumb" src="${esc(url)}" data-lightbox="${esc(url)}" alt="Foto ${label}" title="Foto ${label} (klik untuk perbesar)" loading="lazy">` : `<div class="hot-thumb hot-thumb-empty">–</div>`}<span>${label}</span></div>`;
+    const thumb = `<div class="hot-thumbs">${ph(e.photoProblem,'Problem')}${ph(e.photoNc,'NC')}</div>`;
+    return `<div class="hot-row ${rankCls}" ${rowStyle}><div class="hot-rank">#${rank}</div>${thumb}<div class="hot-info"><div class="hot-name">${esc(e.machine)} · ${esc(e.problemType)} ${fire?'<span class="hot-fire">'+fire+'</span>':''}</div><div class="hot-sub">${esc(e.date)}${e.projectNumber?' · '+esc(e.projectNumber):''}</div><div class="hot-qc">👤 QC: ${esc(e.qc||'-')}</div><div class="hot-bar-wrap"><div class="hot-bar" style="width:${barPct}%;${rank>3?`background:${rankColor};`:''}"></div></div></div><div class="hot-stats"><div class="hot-reject">${r.pct.toFixed(2)}%</div><div class="hot-pct">${e.totalReject.toLocaleString('id-ID')} / ${e.qtyProduction.toLocaleString('id-ID')} unit</div></div></div>`;
   }).join('');
   bindLightboxTriggers(box);
 }
@@ -1421,7 +1674,7 @@ function renderDataTable(){
     const pct = entryRejectPct(e); const isHigh = pct!=null && pct>3.5;
     const palletPhotos = (e.pallets||[]).filter(p=>p.photo);
     const photoThumbs = [ e.photoProblem ? `<img class="table-thumb" src="${esc(e.photoProblem)}" data-lightbox="${esc(e.photoProblem)}" title="Foto Problem" alt="Foto Problem">` : '', e.photoNc ? `<img class="table-thumb" src="${esc(e.photoNc)}" data-lightbox="${esc(e.photoNc)}" title="Foto NC" alt="Foto NC">` : '', palletPhotos.length ? `<img class="table-thumb" src="${esc(palletPhotos[0].photo)}" data-lightbox="${esc(palletPhotos[0].photo)}" title="Foto Label Palet" alt="Foto Label Palet">` : '' ].filter(Boolean).join('');
-    return `<tr class="${isHigh?'high-reject':''}"><td class="mono">${esc(e.date)}</td><td class="mono">${esc(e.projectNumber||'-')}</td><td>${esc(e.shift||'-')}</td><td><span class="mtag" style="color:${colorForName(e.machine)};">${esc(e.machine)}</span></td><td class="mono">${(e.pallets&&e.pallets.length) ? esc(e.pallets.map(p=>p.number||'-').join(', ')) : '-'}${entryHasKelolosan(e)?' <span class="note-flag">⚠ Kelolosan QC</span>':''}</td><td>${esc(e.operator)}</td><td>${esc(e.qc)}</td><td>${esc(e.problemType)}</td><td class="desc-cell">${esc(e.desc)}</td><td class="mono">${e.qtyProduction!=null?e.qtyProduction.toLocaleString('id-ID'):'-'}</td><td class="mono">${e.totalReject!=null?e.totalReject.toLocaleString('id-ID'):'-'}</td><td class="mono">${e.qtyTotal!=null?e.qtyTotal.toLocaleString('id-ID'):'-'}</td><td class="mono pct-cell">${pct!=null?pct.toFixed(2)+'%':'-'}</td><td class="mono">${e.downtime?esc(e.downtime)+' mnt':'-'}</td><td><div class="table-photos">${photoThumbs || '<span class="table-thumb-empty">-</span>'}</div></td><td style="white-space:nowrap;"><button class="btn ghost small" data-edit2="${e.id}">Edit</button><button class="btn danger small" data-del2="${e.id}">Hapus</button></td></tr>`;
+    return `<tr class="${isHigh?'high-reject':''}"><td class="mono">${esc(e.date)}</td><td class="mono">${esc(e.projectNumber||'-')}</td><td>${esc(e.shift||'-')}</td><td><span class="mtag" style="color:${colorForName(e.machine)};">${esc(e.machine)}</span></td><td class="mono">${(e.pallets&&e.pallets.length) ? esc(e.pallets.map(p=>p.number||'-').join(', ')) : '-'}${entryHasKelolosan(e)?' <span class="note-flag">⚠ Kelolosan QC</span>':''}</td><td>${esc(e.operator)}</td><td>${esc(e.qc)}</td><td>${esc(e.problemType)}</td><td class="desc-cell">${esc(e.desc)}</td><td class="mono">${e.qtyProduction!=null?e.qtyProduction.toLocaleString('id-ID'):'-'}</td><td class="mono reject-cell">${e.totalReject!=null?e.totalReject.toLocaleString('id-ID'):'-'}</td><td class="mono">${e.qtyTotal!=null?e.qtyTotal.toLocaleString('id-ID'):'-'}</td><td class="mono pct-cell">${pct!=null?pct.toFixed(2)+'%':'-'}</td><td class="mono">${e.downtime?esc(e.downtime)+' mnt':'-'}</td><td><div class="table-photos">${photoThumbs || '<span class="table-thumb-empty">-</span>'}</div></td><td style="white-space:nowrap;"><button class="btn ghost small" data-edit2="${e.id}">Edit</button><button class="btn danger small" data-del2="${e.id}">Hapus</button></td></tr>`;
   }).join('');
   const th = document.getElementById('th-pct'); th.innerHTML = '% Reject' + (dataSort.key==='pct' ? `<span class="arrow">${dataSort.dir===1?'▲':'▼'}</span>` : '');
   bindLightboxTriggers(tbody);
@@ -2774,7 +3027,481 @@ async function init(){
   renderAll(); renderGallery();
   document.getElementById('plog-date').value = fmt(new Date());
 }
-init();
+
+/* ============ LOGIN (Supabase Auth) ============ */
+const LOGIN_DOMAIN = 'produksi.app';   // username qcpaper = akun Supabase qcpaper@produksi.app
+let appStarted = false;
+const $login = id => document.getElementById(id);
+
+async function enterApp(){
+  if(appStarted) return;
+  appStarted = true;
+  $login('loginOverlay').classList.add('hidden');
+  document.body.classList.remove('locked');
+  await init();
+}
+function showLoginError(msg){
+  const el = $login('loginError'); el.textContent = msg; el.classList.toggle('hidden', !msg);
+}
+function loginMessage(err){
+  const m = (err && err.message || '').toLowerCase();
+  if(m.includes('invalid login')) return 'Username atau password salah.';
+  if(m.includes('email not confirmed')) return 'Email belum dikonfirmasi. Hubungi admin.';
+  if(m.includes('too many') || m.includes('rate limit')) return 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.';
+  if(m.includes('fetch') || m.includes('network')) return 'Tidak bisa terhubung ke server. Periksa koneksi internet.';
+  return 'Gagal masuk: ' + (err && err.message ? err.message : 'terjadi kesalahan.');
+}
+$login('pwToggle').addEventListener('click', ()=>{
+  const i = $login('loginPass'); i.type = i.type === 'password' ? 'text' : 'password';
+});
+$login('loginForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  showLoginError('');
+  if(!sb){ showLoginError('Koneksi Supabase belum dikonfigurasi.'); return; }
+  const uname = $login('loginEmail').value.trim().toLowerCase();
+  const email = uname.includes('@') ? uname : uname + '@' + LOGIN_DOMAIN;   // username -> email internal Supabase
+  const password = $login('loginPass').value;
+  if(!email || !password){ showLoginError('Isi username dan password.'); return; }
+  const btn = $login('loginBtn'); btn.disabled = true; btn.textContent = 'Memproses…';
+  try{
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if(error) throw error;
+    $login('loginPass').value = '';
+    await enterApp();
+  }catch(err){
+    showLoginError(loginMessage(err));
+  }finally{
+    btn.disabled = false; btn.textContent = 'Masuk';
+  }
+});
+$login('btnLogout').addEventListener('click', async ()=>{
+  if(!confirm('Keluar dari aplikasi?')) return;
+  try{ if(sb) await sb.auth.signOut(); }catch(err){ console.error(err); }
+  location.reload();   // bersihkan semua data dari memori halaman
+});
+async function bootAuth(){
+  if(!sb){ showLoginError('Koneksi Supabase belum dikonfigurasi.'); return; }
+  try{
+    const { data } = await sb.auth.getSession();
+    if(data && data.session){ await enterApp(); }
+    else { $login('loginEmail').focus(); }
+  }catch(err){ console.error(err); showLoginError('Gagal memeriksa sesi login.'); }
+  sb.auth.onAuthStateChange((event)=>{
+    if(event === 'SIGNED_OUT' && appStarted) location.reload();   // mis. logout dari tab lain / sesi habis
+  });
+}
+bootAuth();
+</script>
+
+<script>
+/* ============ IKAN KOI + TERATAI (canvas) — berinteraksi dengan mouse ============
+   - Kursor mendekat  : ikan menghindar
+   - Klik 1x          : riak air, ikan di dekatnya kaget
+   - Klik 2x / tap 2x : tebar pakan, ikan berkumpul memakannya
+   - Daun & bunga teratai mengapung, bergeser bila tersenggol ikan / kursor
+   (klik pada tombol / input / link tidak memicu apa-apa) */
+(function(){
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canvas = document.getElementById('koi');
+  const ctx = canvas.getContext('2d');
+  const TAU = Math.PI * 2;
+  const rnd = (a,b)=> a + Math.random()*(b-a);
+  const pick = a => a[Math.floor(Math.random()*a.length)];
+  const angDiff = (a,b)=>{ let d = b - a; while(d > Math.PI) d -= TAU; while(d < -Math.PI) d += TAU; return d; };
+  let off = false; try{ off = localStorage.getItem('koi') === 'off'; }catch(e){}
+  if(off) document.body.classList.add('koi-off');
+
+  let W = 0, H = 0, dpr = 1;
+  function resize(){
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr);
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  resize();
+
+  const VARIANTS = [
+    { base:'#fbf4ea', fin:'rgba(255,238,222,.72)', patches:['#f2552c','#f2552c','#f68a3c'], head:'#e8381c' },   // kohaku
+    { base:'#f58a2c', fin:'rgba(255,198,134,.72)', patches:['#fff3e2','#e23a1c','#fff3e2'], head:null },       // oranye
+    { base:'#fbf4ea', fin:'rgba(250,238,224,.72)', patches:['#f2552c','#222f48','#f2552c'], head:null },       // sanke
+    { base:'#f4be45', fin:'rgba(252,228,154,.72)', patches:['#fbe3a0','#f0952c','#fbe3a0'], head:null },       // emas
+    { base:'#26324a', fin:'rgba(130,145,172,.7)', patches:['#f2552c','#fbf4ea','#f2552c'], head:null },      // showa
+    { base:'#e9eef2', fin:'rgba(242,247,250,.78)', patches:['#ffffff','#f6a34a','#ffffff'], head:null }        // platinum
+  ];
+  const PROFILE = [.60,.86,.98,1,.96,.86,.72,.58,.46,.36,.28,.22];
+  const N = PROFILE.length;
+
+  const fishes = [], ripples = [], food = [];
+  const mouse = { x:-999, y:-999, on:false };
+  let running = false, last = 0, fid = 0;
+
+  function pickTarget(f){
+    const m = 70;
+    f.tx = rnd(m, Math.max(m+1, W - m)); f.ty = rnd(m, Math.max(m+1, H - m)); f.t = 0;
+  }
+  function makeFish(i){
+    const small = W < 700;
+    const baby = Math.random() < .22;
+    const s = (small ? .7 : 1) * (baby ? rnd(.55,.7) : rnd(.85,1.25));
+    const f = {
+      id: ++fid, s, L: 9*s, maxW: 12.5*s,
+      x: rnd(0,W), y: rnd(0,H), ang: rnd(0,TAU), speed: 0,
+      base: rnd(42,66) * (small ? .8 : 1), wave: rnd(0,6), startle: 0, sx: 0, sy: 0,
+      v: VARIANTS[i % VARIANTS.length], seg: [], patches: [], geo: null
+    };
+    for(let k=0;k<N;k++) f.seg.push({ x: f.x - Math.cos(f.ang)*f.L*k, y: f.y - Math.sin(f.ang)*f.L*k });
+    const cnt = 3 + Math.floor(rnd(0,3));
+    for(let k=0;k<cnt;k++) f.patches.push({ u:rnd(1.2,8.5), off:rnd(-.5,.5), rx:rnd(7,14)*s, ry:rnd(5,9)*s, col:pick(f.v.patches) });
+    if(f.v.head) f.patches.push({ u:.7, off:0, rx:7*s, ry:6.5*s, col:f.v.head });
+    pickTarget(f);
+    return f;
+  }
+  function buildFish(){
+    fishes.length = 0;
+    if(reduce) return;
+    const n = W < 700 ? 7 : 14;
+    for(let i=0;i<n;i++) fishes.push(makeFish(i));
+  }
+
+
+  /* ---------- teratai ---------- */
+  const plants = [];
+  function makeSprite(size, draw){
+    const c = document.createElement('canvas'), px = Math.ceil(size*dpr);
+    c.width = c.height = px;
+    const g = c.getContext('2d');
+    g.scale(px/size, px/size); g.translate(size/2, size/2);
+    draw(g, size/2);
+    return c;
+  }
+  function drawPadSprite(g, R){
+    const r = R*.94, wedge = .2*Math.PI;
+    const gr = g.createRadialGradient(-r*.25, -r*.25, r*.1, 0, 0, r);
+    gr.addColorStop(0, '#7fd17c'); gr.addColorStop(.6, '#46a55a'); gr.addColorStop(1, '#2c7f47');
+    g.beginPath(); g.moveTo(0,0); g.arc(0,0,r, wedge/2, TAU - wedge/2); g.closePath();
+    g.fillStyle = gr; g.fill(); g.lineWidth = 1; g.strokeStyle = 'rgba(20,80,45,.55)'; g.stroke();
+    g.strokeStyle = 'rgba(225,255,218,.33)'; g.lineWidth = .9;
+    for(let i=0;i<14;i++){
+      const a = wedge/2 + (TAU - wedge)*(i+.5)/14;
+      g.beginPath(); g.moveTo(0,0); g.lineTo(Math.cos(a)*r*.93, Math.sin(a)*r*.93); g.stroke();
+    }
+    g.beginPath(); g.arc(-r*.3, -r*.3, r*.38, 0, TAU); g.fillStyle = 'rgba(255,255,255,.08)'; g.fill();
+  }
+  function petal(g, len, wid, tip, base){
+    const gr = g.createLinearGradient(0,0,0,-len);
+    gr.addColorStop(0, base); gr.addColorStop(1, tip);
+    g.beginPath(); g.moveTo(0,0);
+    g.quadraticCurveTo(wid, -len*.45, 0, -len);
+    g.quadraticCurveTo(-wid, -len*.45, 0, 0);
+    g.fillStyle = gr; g.fill(); g.lineWidth = .8; g.strokeStyle = 'rgba(185,60,105,.33)'; g.stroke();
+  }
+  function drawLotusSprite(g, R, pal){
+    const layers = [
+      { n:9, len:R*.98, wid:R*.34, rot:0,           tip:pal.tip[0] },
+      { n:7, len:R*.74, wid:R*.30, rot:Math.PI/7,   tip:pal.tip[1] },
+      { n:5, len:R*.50, wid:R*.24, rot:.3,          tip:pal.tip[2] }
+    ];
+    for(const L of layers){
+      for(let i=0;i<L.n;i++){ g.save(); g.rotate(L.rot + i*TAU/L.n); petal(g, L.len, L.wid, L.tip, pal.base); g.restore(); }
+    }
+    g.beginPath(); g.arc(0,0,R*.15,0,TAU); g.fillStyle = '#f6c945'; g.fill();
+    for(let i=0;i<10;i++){ const a = i*TAU/10; g.beginPath(); g.arc(Math.cos(a)*R*.1, Math.sin(a)*R*.1, R*.022, 0, TAU); g.fillStyle = '#e8902c'; g.fill(); }
+  }
+  const LOTUS_PAL = [
+    { tip:['#f7a8c4','#f58fb5','#ee6f9c'], base:'#fff4f8' },
+    { tip:['#fde8ef','#fbd5e3','#f7bcd2'], base:'#ffffff' }
+  ];
+  function buildPlants(){
+    plants.length = 0;
+    if(reduce) return;
+    const small = W < 700, k = small ? .75 : 1;
+    const clusters = small ? 2 : 3;
+    const place = (x,y,r)=>({ x:Math.max(r, Math.min(W-r, x)), y:Math.max(r, Math.min(H-r, y)) });
+    for(let c=0;c<clusters;c++){
+      // gerombol teratai cenderung di tepi layar agar tidak terlalu menutupi isi
+      const cx = (Math.random() < .5 ? rnd(.04,.2) : rnd(.8,.96)) * W;
+      const cy = rnd(.12,.85) * H;
+      const items = [];
+      const lr = rnd(26,34)*k;
+      items.push({ type:'lotus', r:lr, x:cx, y:cy });
+      const np = 2 + Math.floor(rnd(0,2));
+      for(let i=0;i<np;i++){
+        const a = rnd(0,TAU), d = rnd(46,80)*k, r = rnd(24,38)*k;
+        items.push({ type:'pad', r, x:cx + Math.cos(a)*d, y:cy + Math.sin(a)*d });
+      }
+      for(const it of items){
+        const h = place(it.x, it.y, it.r);
+        const size = it.r*2.1;
+        const sprite = it.type === 'pad'
+          ? makeSprite(size, (g,R)=>drawPadSprite(g,R))
+          : makeSprite(size, (g,R)=>drawLotusSprite(g,R,pick(LOTUS_PAL)));
+        plants.push({ type:it.type, r:it.r, size, sprite, hx:h.x, hy:h.y, x:h.x, y:h.y, vx:0, vy:0,
+          rot:rnd(0,TAU), rotV:0, seed:rnd(0,6), phase:rnd(0,6) });
+      }
+    }
+  }
+  function updatePlants(dt){
+    for(const p of plants){
+      p.phase += dt;
+      p.vx += (p.hx - p.x)*2.2*dt; p.vy += (p.hy - p.y)*2.2*dt;
+      for(const f of fishes){
+        const dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx,dy) || 1, R = p.r + 12*f.s;
+        if(d < R){ const a = (1 - d/R)*(120 + f.speed*2); p.vx += dx/d*a*dt; p.vy += dy/d*a*dt; p.rotV += (dx*Math.sin(f.ang) - dy*Math.cos(f.ang))/d*.5*dt; }
+      }
+      if(mouse.on){
+        const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx,dy) || 1, R = p.r + 30;
+        if(d < R){ const a = (1 - d/R)*160; p.vx += dx/d*a*dt; p.vy += dy/d*a*dt; }
+      }
+      const damp = 1 - Math.min(1, 1.8*dt);
+      p.vx *= damp; p.vy *= damp; p.rotV *= 1 - Math.min(1, 1.2*dt);
+      p.x += p.vx*dt; p.y += p.vy*dt; p.rot += p.rotV*dt + .02*dt;
+    }
+  }
+  function drawPlants(){
+    for(const pass of ['shadow','sprite']){
+      for(const p of plants){
+        const ox = Math.sin(p.phase*.5 + p.seed)*3, oy = Math.cos(p.phase*.43 + p.seed)*3;
+        const sc = 1 + Math.sin(p.phase*.9 + p.seed)*.015;
+        const x = p.x + ox, y = p.y + oy;
+        if(pass === 'shadow'){
+          ctx.beginPath(); ctx.arc(x + 7, y + 10, p.r*.95*sc, 0, TAU); ctx.fillStyle = 'rgba(0,55,80,.13)'; ctx.fill();
+        }else{
+          ctx.save(); ctx.translate(x,y); ctx.rotate(p.rot + Math.sin(p.phase*.3 + p.seed)*.1); ctx.scale(sc,sc);
+          ctx.drawImage(p.sprite, -p.size/2, -p.size/2, p.size, p.size);
+          ctx.restore();
+        }
+      }
+    }
+  }
+
+  function addRipple(x,y,k){ ripples.push({ x, y, r:2, max:(k||1)*70, a:1 }); }
+  function nearestFood(f){
+    let best = null, bd = 1e9;
+    for(const p of food){ if(p.eaten) continue; const d = Math.hypot(p.x-f.x, p.y-f.y); if(d < bd){ bd = d; best = p; } }
+    return best;
+  }
+
+  function update(dt){
+    for(const f of fishes){
+      f.wave += dt * (5 + f.speed*.08);
+      f.t += dt;
+      const pellet = nearestFood(f);
+      let tx = f.tx, ty = f.ty, mul = 1;
+      if(pellet){ tx = pellet.x; ty = pellet.y; mul = 1.5; }
+      let vx = tx - f.x, vy = ty - f.y, d = Math.hypot(vx,vy) || 1;
+      vx /= d; vy /= d;
+      if(!pellet && (d < 60 || f.t > 14)) pickTarget(f);
+
+      if(mouse.on){                                   // menghindari kursor
+        const mx = f.x - mouse.x, my = f.y - mouse.y, md = Math.hypot(mx,my) || 1, R = 150*f.s;
+        if(md < R){ const k = 1 - md/R; vx += mx/md*k*3; vy += my/md*k*3; mul = Math.max(mul, 1 + k*1.8); }
+      }
+      if(f.startle > 0){ f.startle -= dt; vx += f.sx*2; vy += f.sy*2; mul *= 2.2; }
+      for(const o of fishes){                         // jaga jarak antar ikan
+        if(o === f) continue;
+        const ox = f.x - o.x, oy = f.y - o.y, od = Math.hypot(ox,oy), R = 70*f.s;
+        if(od > 0 && od < R){ vx += ox/od*(1-od/R)*1.2; vy += oy/od*(1-od/R)*1.2; }
+      }
+      const m = 40;                                   // tetap di dalam layar
+      if(f.x < m) vx += 1; if(f.x > W-m) vx -= 1; if(f.y < m) vy += 1; if(f.y > H-m) vy -= 1;
+
+      const want = Math.atan2(vy,vx) + Math.sin(f.wave*.15 + f.id)*.18;
+      const rate = (1.6 + (mul-1)*1.6) * dt;
+      f.ang += Math.max(-rate, Math.min(rate, angDiff(f.ang, want)));
+      f.speed += (f.base*mul - f.speed) * Math.min(1, dt*2.5);
+      f.x += Math.cos(f.ang)*f.speed*dt; f.y += Math.sin(f.ang)*f.speed*dt;
+      if(f.x < -80 || f.x > W+80 || f.y < -80 || f.y > H+80){ f.x = Math.max(0,Math.min(W,f.x)); f.y = Math.max(0,Math.min(H,f.y)); }
+
+      if(pellet && Math.hypot(pellet.x-f.x, pellet.y-f.y) < 14*f.s + 6){ pellet.eaten = true; addRipple(pellet.x, pellet.y, .45); }
+
+      f.seg[0].x = f.x; f.seg[0].y = f.y;             // tulang punggung mengikuti kepala
+      for(let k=1;k<N;k++){
+        const a = f.seg[k-1], b = f.seg[k];
+        const dx = b.x - a.x, dy = b.y - a.y, dd = Math.hypot(dx,dy) || 1;
+        b.x = a.x + dx/dd*f.L; b.y = a.y + dy/dd*f.L;
+      }
+    }
+    updatePlants(dt);
+    for(const r of ripples){ r.r += dt*75; r.a = Math.max(0, 1 - r.r/r.max); }
+    for(let i=ripples.length-1;i>=0;i--) if(ripples[i].a <= 0) ripples.splice(i,1);
+    for(const p of food) p.t += dt;
+    for(let i=food.length-1;i>=0;i--) if(food[i].eaten || food[i].t > 18) food.splice(i,1);
+  }
+
+  /* ---------- geometri & gambar ---------- */
+  function geometry(f){
+    const s = f.s, P = [];
+    const sp = Math.min(1, .4 + f.speed/60);
+    for(let k=0;k<N;k++){
+      const prev = f.seg[Math.max(0,k-1)], next = f.seg[Math.min(N-1,k+1)];
+      const a = Math.atan2(prev.y - next.y, prev.x - next.x);
+      const nx = -Math.sin(a), ny = Math.cos(a), t = k/(N-1);
+      const w = Math.sin(f.wave - k*.55) * s * (1 + 6*t*t) * sp;       // liukan badan
+      P.push({ x:f.seg[k].x + nx*w, y:f.seg[k].y + ny*w, nx:0, ny:0, a:0 });
+    }
+    for(let k=0;k<N;k++){
+      const prev = P[Math.max(0,k-1)], next = P[Math.min(N-1,k+1)];
+      const a = Math.atan2(prev.y - next.y, prev.x - next.x);
+      P[k].a = a; P[k].nx = -Math.sin(a); P[k].ny = Math.cos(a);
+    }
+    const Lp = [], Rp = [];
+    for(let k=0;k<N;k++){
+      const w = PROFILE[k]*f.maxW;
+      Lp.push({ x:P[k].x + P[k].nx*w, y:P[k].y + P[k].ny*w });
+      Rp.push({ x:P[k].x - P[k].nx*w, y:P[k].y - P[k].ny*w });
+    }
+    const a0 = P[0].a, w0 = PROFILE[0]*f.maxW;
+    const tip = { x:P[0].x + Math.cos(a0)*w0*1.05, y:P[0].y + Math.sin(a0)*w0*1.05 };
+    const e = P[N-1], tailEnd = { x:e.x - Math.cos(e.a)*2*s, y:e.y - Math.sin(e.a)*2*s };
+    const outline = [tip, ...Lp, tailEnd, ...Rp.slice().reverse()];
+    return { P, outline };
+  }
+  function tracePath(pts){
+    const n = pts.length, mid = (a,b)=>({ x:(a.x+b.x)/2, y:(a.y+b.y)/2 });
+    const m0 = mid(pts[n-1], pts[0]);
+    ctx.beginPath(); ctx.moveTo(m0.x, m0.y);
+    for(let i=0;i<n;i++){ const m = mid(pts[i], pts[(i+1)%n]); ctx.quadraticCurveTo(pts[i].x, pts[i].y, m.x, m.y); }
+    ctx.closePath();
+  }
+  function drawShadow(f){
+    const g = f.geo;
+    ctx.save(); ctx.translate(11*f.s, 15*f.s);
+    tracePath(g.outline); ctx.fillStyle = 'rgba(0,55,80,.12)'; ctx.fill();
+    ctx.restore();
+  }
+  function drawFish(f){
+    const s = f.s, { P, outline } = f.geo, v = f.v;
+    // --- sirip ekor
+    const e = P[N-1], ta = e.a + Math.PI, Lt = 36*s;
+    const sw = Math.sin(f.wave - N*.55 - .7) * Lt*.38;
+    const dx = Math.cos(ta), dy = Math.sin(ta), nx = e.nx, ny = e.ny;
+    const at = (d,l)=>({ x:e.x + dx*d + nx*l, y:e.y + dy*d + ny*l });
+    const b1 = at(0, 3*s), b2 = at(0,-3*s);
+    const l1 = at(Lt, sw + 11*s), l2 = at(Lt,  sw - 11*s), nt = at(Lt*.68, sw*.8);
+    const c1 = at(Lt*.45, sw*.35 + 12*s), c2 = at(Lt*.45, sw*.35 - 12*s);
+    ctx.beginPath(); ctx.moveTo(b1.x,b1.y);
+    ctx.quadraticCurveTo(c1.x,c1.y,l1.x,l1.y);
+    ctx.quadraticCurveTo(nt.x+nx*3*s, nt.y+ny*3*s, nt.x, nt.y);
+    ctx.quadraticCurveTo(nt.x-nx*3*s, nt.y-ny*3*s, l2.x, l2.y);
+    ctx.quadraticCurveTo(c2.x,c2.y,b2.x,b2.y); ctx.closePath();
+    ctx.fillStyle = v.fin; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = .8; ctx.stroke();
+    // --- sirip dada
+    for(const sg of [1,-1]){
+      const p = P[2], bw = PROFILE[2]*f.maxW*.92;
+      const bx = p.x + p.nx*sg*bw, by = p.y + p.ny*sg*bw;
+      const fa = p.a + Math.PI - sg*(.7 + Math.sin(f.wave*.5 + sg)*.28), rx = 11*s;
+      ctx.beginPath();
+      ctx.ellipse(bx + Math.cos(fa)*rx, by + Math.sin(fa)*rx, rx, 4.4*s, fa, 0, TAU);
+      ctx.fillStyle = v.fin; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = .7; ctx.stroke();
+    }
+    // --- badan
+    tracePath(outline); ctx.fillStyle = v.base; ctx.fill();
+    ctx.save(); tracePath(outline); ctx.clip();
+    for(const pt of f.patches){                                   // bercak warna
+      const i = Math.min(N-2, Math.floor(pt.u)), fr = pt.u - i;
+      const A = P[i], B = P[i+1];
+      const cx = A.x + (B.x-A.x)*fr + A.nx*pt.off*PROFILE[i]*f.maxW;
+      const cy = A.y + (B.y-A.y)*fr + A.ny*pt.off*PROFILE[i]*f.maxW;
+      ctx.beginPath(); ctx.ellipse(cx, cy, pt.rx, pt.ry, A.a, 0, TAU); ctx.fillStyle = pt.col; ctx.fill();
+    }
+    ctx.beginPath(); ctx.moveTo(P[1].x, P[1].y);                  // kilau di punggung
+    for(let k=2;k<N-2;k++) ctx.lineTo(P[k].x, P[k].y);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.lineWidth = f.maxW*.7; ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.stroke();
+    ctx.restore();
+    tracePath(outline); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(40,50,70,.22)'; ctx.stroke();
+    // --- mata
+    const h = { x:(P[0].x+P[1].x)/2, y:(P[0].y+P[1].y)/2, nx:P[0].nx, ny:P[0].ny };
+    for(const sg of [1,-1]){
+      ctx.beginPath(); ctx.arc(h.x + h.nx*sg*PROFILE[0]*f.maxW*.78, h.y + h.ny*sg*PROFILE[0]*f.maxW*.78, 2*s, 0, TAU);
+      ctx.fillStyle = '#18263a'; ctx.fill();
+    }
+  }
+  function drawRipples(){
+    for(const r of ripples){
+      ctx.lineWidth = 1.6; ctx.strokeStyle = `rgba(59,167,201,${(r.a*.5).toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, TAU); ctx.stroke();
+      if(r.r > 14){ ctx.lineWidth = 1; ctx.strokeStyle = `rgba(255,255,255,${(r.a*.6).toFixed(3)})`; ctx.beginPath(); ctx.arc(r.x, r.y, r.r-9, 0, TAU); ctx.stroke(); }
+    }
+  }
+  function drawFood(){
+    for(const p of food){
+      const a = p.t > 15 ? Math.max(0, 1 - (p.t-15)/3) : 1;
+      const bob = Math.sin(p.t*2 + p.x)*.8;
+      ctx.globalAlpha = a;
+      ctx.beginPath(); ctx.arc(p.x, p.y + bob, 3.3, 0, TAU); ctx.fillStyle = '#b8763a'; ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x-1, p.y + bob - 1, 1.1, 0, TAU); ctx.fillStyle = 'rgba(255,235,200,.8)'; ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function frame(ts){
+    if(document.body.classList.contains('koi-off')){ running = false; ctx.clearRect(0,0,W,H); return; }
+    const dt = Math.min(.05, (ts - last)/1000 || .016); last = ts;
+    update(dt);
+    ctx.clearRect(0,0,W,H);
+    drawRipples(); drawFood();
+    for(const f of fishes) f.geo = geometry(f);
+    ctx.globalAlpha = .9;
+    for(const f of fishes) drawShadow(f);
+    for(const f of fishes) drawFish(f);
+    drawPlants();                                   // teratai di atas ikan (ikan berenang di bawahnya)
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+  function start(){
+    if(running || reduce || !fishes.length) return;
+    running = true; last = performance.now(); requestAnimationFrame(frame);
+  }
+
+  /* ---------- interaksi ---------- */
+  const isUI = t => !!(t && t.closest && t.closest('button,a,input,select,textarea,label,summary,.sb-btn,.btn,.login-card,.lightbox'));
+  window.addEventListener('pointermove', e=>{
+    if(e.pointerType === 'touch') return;
+    mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true;
+  }, { passive:true });
+  document.documentElement.addEventListener('mouseleave', ()=>{ mouse.on = false; });
+  window.addEventListener('blur', ()=>{ mouse.on = false; });
+
+  let lastTap = { t:0, x:0, y:0 };
+  function feed(x,y){
+    for(let i=0;i<8;i++){ const a = rnd(0,TAU), r = rnd(0,28); food.push({ x:x + Math.cos(a)*r, y:y + Math.sin(a)*r, t:0, eaten:false }); }
+    addRipple(x, y, .8);
+  }
+  function startleNear(x,y){
+    for(const f of fishes){
+      const dx = f.x - x, dy = f.y - y, d = Math.hypot(dx,dy) || 1;
+      if(d < 140*f.s + 40){ f.startle = .7; f.sx = dx/d; f.sy = dy/d; }
+    }
+  }
+  window.addEventListener('pointerdown', e=>{
+    if(document.body.classList.contains('koi-off') || isUI(e.target) || !fishes.length) return;
+    const now = performance.now();
+    const dbl = now - lastTap.t < 380 && Math.hypot(e.clientX-lastTap.x, e.clientY-lastTap.y) < 36;
+    lastTap = { t: dbl ? 0 : now, x:e.clientX, y:e.clientY };
+    if(dbl) feed(e.clientX, e.clientY);
+    else { addRipple(e.clientX, e.clientY, 1); startleNear(e.clientX, e.clientY); }
+  }, { passive:true });
+
+  buildFish(); buildPlants(); if(!off) start();
+
+  let rt, lastW = W, lastH = H;
+  window.addEventListener('resize', ()=>{
+    clearTimeout(rt);
+    rt = setTimeout(()=>{
+      resize();
+      const want = W < 700 ? 7 : 14;
+      if(!reduce && fishes.length !== want){ buildFish(); start(); }
+      if(Math.abs(W - lastW) > 40 || Math.abs(H - lastH) > 160){ lastW = W; lastH = H; buildPlants(); }   // abaikan perubahan kecil (mis. bar alamat HP)
+    }, 200);
+  });
+  document.getElementById('btnKoi').addEventListener('click', ()=>{
+    const nowOff = document.body.classList.toggle('koi-off');
+    try{ localStorage.setItem('koi', nowOff ? 'off' : 'on'); }catch(e){}
+    if(!nowOff) start();
+  });
+})();
 </script>
 </body>
 </html>
