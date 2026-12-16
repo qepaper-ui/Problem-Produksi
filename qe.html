@@ -642,6 +642,9 @@ body[data-page="qe"] .week-nav{ display:none !important; }
 .hot-sort-btn{ border:none; cursor:pointer; font-family:'Nunito',sans-serif; font-weight:800; font-size:12.5px; padding:8px 14px; border-radius:10px; background:var(--card-soft); color:var(--text-dim); transition:background .15s,color .15s; }
 .hot-sort-btn:hover{ color:var(--blue); background:var(--blue-soft); }
 .hot-sort-btn.active{ background:var(--blue); color:#fff; }
+
+#ringkasan-year{ min-width:130px; }
+@media(max-width:700px){ #ringkasan-year{ width:100%; } }
 </style>
 </head>
 <body class="locked" data-page="qe" data-default-tab="pilot">
@@ -714,7 +717,9 @@ body[data-page="qe"] .week-nav{ display:none !important; }
   <section id="tab-ringkasan" class="hidden">
     <div class="panel" style="padding:12px 20px;margin-bottom:16px;">
       <div class="ringkasan-filter">
-        <label>Filter Program:</label>
+        <label>Tahun:</label>
+        <select id="ringkasan-year"><option value="">Semua Tahun</option></select>
+        <label>Program (Monitoring Pilot):</label>
         <select id="ringkasan-program">
           <option value="">Semua Program</option>
         </select>
@@ -1064,7 +1069,8 @@ let currentAnchor = mondayOf(new Date());
 let periodMode = 'week';
 let customStart = null, customEnd = null;
 let dataReady = false;
-let ringkasanProgram = '';
+let ringkasanProgram = '';   // id dokumen Monitoring Pilot, atau '__tanpa__'
+let ringkasanYear = '';      // tahun yang dibaca dari nama pilot, mis. '2027'
 const BAR_COLORS = ['#4a9fe0','#9b7ff0','#4dd0c1','#4ecb8e','#f07fb0','#f6b73c','#f0687c','#8fa2b8','#5fc9e8','#b09bef'];
 const NC_HIGH_THRESHOLD = 10;
 function colorForName(name){ const s = String(name||''); let hash = 0; for(let i=0;i<s.length;i++){ hash = (hash*31 + s.charCodeAt(i)) % 997; } return BAR_COLORS[hash % BAR_COLORS.length]; }
@@ -1553,13 +1559,10 @@ function weekEntries(){
   const { start, end } = getPeriodRange();
   const s = fmt(start), e = fmt(end);
   let list = entries.filter(x => x.date >= s && x.date <= e);
-  if(ringkasanProgram){
-    const pmap = projectProgramMap();
-    if(ringkasanProgram === '__tanpa__'){
-      list = list.filter(x => !pmap[normStr(x.projectNumber)]);
-    } else {
-      list = list.filter(x => pmap[normStr(x.projectNumber)] === ringkasanProgram);
-    }
+  if(ringkasanProgram || ringkasanYear){
+    const keys = ringkasanProjectKeys();
+    if(ringkasanProgram === '__tanpa__') list = list.filter(x => !keys.has(projectKey(x.projectNumber)));
+    else list = list.filter(x => keys.has(projectKey(x.projectNumber)));
   }
   return list;
 }
@@ -1567,33 +1570,54 @@ function countBy(list, key){ const m = {}; list.forEach(e=>{ const k = normStr(e
 function entryHasKelolosan(e){ return (e.pallets||[]).some(p=> p.status === 'kelolosan'); }
 function periodLabelWord(){ if(periodMode==='day') return 'hari ini'; if(periodMode==='month') return 'bulan ini'; if(periodMode==='custom') return 'periode ini'; return 'minggu ini'; }
 
-function refreshRingkasanProgramOptions(){
-  const sel = document.getElementById('ringkasan-program');
-  if(!sel) return;
-  const pmap = projectProgramMap();
-  const set = new Set();
-  Object.values(pmap).forEach(p => { if(p) set.add(p); });
-  problemLogs.forEach(l => { const p = normStr(l.program); if(p) set.add(p); });
-  const programs = Array.from(set).sort(naturalCompare);
-
-  const cur = sel.value || ringkasanProgram;
-  sel.innerHTML =
-    '<option value="">Semua Program</option>' +
-    programs.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('') +
-    '<option value="__tanpa__">— Tanpa Program —</option>';
-
-  if(cur && (programs.includes(cur) || cur === '__tanpa__' || cur === '')){
-    sel.value = cur;
-  } else {
-    sel.value = '';
-    ringkasanProgram = '';
+/* Filter Ringkasan: Tahun + Program diambil dari dokumen Monitoring Pilot (QE).
+   Tahun dibaca dari nama pilot (mis. "MBG 53-55 2027 MS Spiderverse" -> 2027).
+   Entri harian dicocokkan lewat Nomor Project yang terdaftar di dokumen tersebut. */
+function pilotDocYear(d){
+  const m = String((d && d.title) || '').match(/(?:^|\D)(20\d{2})(?!\d)/);
+  return m ? m[1] : '';
+}
+function ringkasanProjectKeys(){
+  let docs = pilotDocs;
+  if(ringkasanProgram !== '__tanpa__'){          // "Tanpa Program" = semua project terdaftar dikecualikan
+    if(ringkasanYear) docs = docs.filter(d => pilotDocYear(d) === ringkasanYear);
+    if(ringkasanProgram) docs = docs.filter(d => d.id === ringkasanProgram);
   }
+  const set = new Set();
+  docs.forEach(d => (d.programs||[]).forEach(p => { const k = projectKey(p); if(k) set.add(k); }));
+  return set;
+}
+function ringkasanFilterLabel(){
+  if(ringkasanProgram === '__tanpa__') return 'Tanpa Program';
+  const d = ringkasanProgram ? pilotDocs.find(x => x.id === ringkasanProgram) : null;
+  const parts = []; if(ringkasanYear) parts.push(ringkasanYear); if(d) parts.push(d.title);
+  return parts.join(' · ');
+}
+function refreshRingkasanProgramOptions(){
+  const selY = document.getElementById('ringkasan-year'), selP = document.getElementById('ringkasan-program');
+  if(!selY || !selP) return;
+  const years = Array.from(new Set(pilotDocs.map(pilotDocYear).filter(Boolean))).sort().reverse();
+  selY.innerHTML = '<option value="">Semua Tahun</option>' + years.map(y => `<option value="${y}">${y}</option>`).join('');
+  if(ringkasanYear && !years.includes(ringkasanYear)) ringkasanYear = '';
+  selY.value = ringkasanYear;
+
+  const docs = pilotDocs.filter(d => !ringkasanYear || pilotDocYear(d) === ringkasanYear)
+    .slice().sort((a,b) => naturalCompare(a.title||'', b.title||''));
+  selP.innerHTML = '<option value="">Semua Program</option>' +
+    docs.map(d => `<option value="${esc(d.id)}">${esc(d.title)}</option>`).join('') +
+    '<option value="__tanpa__">— Tanpa Program —</option>';
+  if(ringkasanProgram && ringkasanProgram !== '__tanpa__' && !docs.some(d => d.id === ringkasanProgram)) ringkasanProgram = '';
+  selP.value = ringkasanProgram;
 
   const info = document.getElementById('ringkasan-program-info');
   if(info){
-    if(!ringkasanProgram) info.textContent = '';
-    else if(ringkasanProgram === '__tanpa__') info.textContent = 'Menampilkan entri tanpa program';
-    else info.textContent = 'Program: ' + ringkasanProgram;
+    if(ringkasanProgram === '__tanpa__') info.textContent = 'Menampilkan entri yang project-nya belum terdaftar di Monitoring Pilot';
+    else if(!ringkasanProgram && !ringkasanYear) info.textContent = '';
+    else {
+      const names = []; const seen = new Set();
+      docs.filter(d => !ringkasanProgram || d.id === ringkasanProgram).forEach(d => (d.programs||[]).forEach(p => { const n = normStr(p), k = projectKey(p); if(n && !seen.has(k)){ seen.add(k); names.push(n); } }));
+      info.textContent = 'Project: ' + (names.length ? names.slice(0,12).join(', ') + (names.length>12 ? ' …' : '') : '—');
+    }
   }
 }
 
@@ -1607,9 +1631,7 @@ function renderRingkasan(){
 
   const rk = document.getElementById('rangeLabelKpi');
   if(rk){
-    if(!ringkasanProgram) rk.textContent = '';
-    else if(ringkasanProgram === '__tanpa__') rk.textContent = '(Tanpa Program)';
-    else rk.textContent = '(' + ringkasanProgram + ')';
+    const lb = ringkasanFilterLabel(); rk.textContent = lb ? '(' + lb + ')' : '';
   }
 
   const kpis = [
@@ -2590,7 +2612,7 @@ function showDocForm(doc){
     const i = pilotDocs.findIndex(x=>x.id===row.id);
     if(i>=0) pilotDocs[i]=row; else pilotDocs.unshift(row);
     curDocId = row.id; visSel={program:'',part:''}; visState=null;
-    renderPilot();
+    renderPilot(); refreshRingkasanProgramOptions(); renderRingkasan();
   });
 }
 
@@ -2637,7 +2659,7 @@ async function deleteDoc(doc){
     visState = null; pcpForm = null; sampForm = null;
 
     showToast('Dokumen berhasil dihapus');
-    renderPilot();
+    renderPilot(); refreshRingkasanProgramOptions(); renderRingkasan();
   }catch(err){
     console.error(err);
     showToast('Gagal menghapus: ' + err.message);
@@ -3107,14 +3129,18 @@ document.querySelectorAll('[data-add]').forEach(btn=>{
 });
 
 /* RINGKASAN PROGRAM FILTER — EVENT LISTENERS */
+document.getElementById('ringkasan-year').addEventListener('change', (e) => {
+  ringkasanYear = e.target.value;
+  refreshRingkasanProgramOptions();     // daftar program menyempit sesuai tahun
+  renderRingkasan();
+});
 document.getElementById('ringkasan-program').addEventListener('change', (e) => {
   ringkasanProgram = e.target.value;
   refreshRingkasanProgramOptions();
   renderRingkasan();
 });
 document.getElementById('ringkasan-program-reset').addEventListener('click', () => {
-  ringkasanProgram = '';
-  document.getElementById('ringkasan-program').value = '';
+  ringkasanProgram = ''; ringkasanYear = '';
   refreshRingkasanProgramOptions();
   renderRingkasan();
 });
