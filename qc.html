@@ -616,6 +616,27 @@ td.reject-cell, tr.high-reject td.reject-cell{ color:var(--reject-color) !import
 /* ===== Halaman QC: hanya menu yang relevan ===== */
 body[data-page="qc"] [data-tab="pilot"]{ display:none !important; }
 body[data-page="qc"] [data-tab="problemlog"]{ display:none !important; }
+
+/* Sub-tab Problem Log */
+.subtabs{ display:flex; gap:8px; margin:0 0 16px; flex-wrap:wrap; }
+.subtab-btn{
+  border:none; cursor:pointer; font-family:'Nunito',sans-serif; font-weight:800; font-size:13.5px;
+  padding:10px 20px; border-radius:14px; background:#fff; color:var(--text-dim); box-shadow:var(--shadow);
+  transition:background .15s, color .15s, transform .15s;
+}
+.subtab-btn:hover{ color:var(--blue); transform:translateY(-1px); }
+.subtab-btn.active{ background:var(--blue); color:#fff; }
+@media(max-width:700px){
+  .subtab-btn{ flex:1 1 0; padding:10px 8px; font-size:13px; }
+  #plogKpi{ grid-template-columns:repeat(2,1fr); }
+}
+
+/* Pilihan urutan Top 10 Hot List */
+.hot-sortbar{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:-4px 0 8px; }
+.hot-sortbar > span{ font-size:12px; font-weight:700; color:var(--text-dim); }
+.hot-sort-btn{ border:none; cursor:pointer; font-family:'Nunito',sans-serif; font-weight:800; font-size:12.5px; padding:8px 14px; border-radius:10px; background:var(--card-soft); color:var(--text-dim); transition:background .15s,color .15s; }
+.hot-sort-btn:hover{ color:var(--blue); background:var(--blue-soft); }
+.hot-sort-btn.active{ background:var(--blue); color:#fff; }
 </style>
 </head>
 <body class="locked" data-page="qc" data-default-tab="ringkasan">
@@ -724,6 +745,11 @@ body[data-page="qc"] [data-tab="problemlog"]{ display:none !important; }
     </div>
     <div class="panel">
       <h2>🔥 Top 10 Hot List — Reject Terbesar</h2>
+      <div class="hot-sortbar">
+        <span>Urutkan berdasarkan:</span>
+        <button type="button" class="hot-sort-btn active" data-hotsort="pct">% Persentase</button>
+        <button type="button" class="hot-sort-btn" data-hotsort="qty">Jumlah Reject</button>
+      </div>
       <div class="hotlist" id="hotlistReject"></div>
     </div>
     <div class="dash-grid">
@@ -763,6 +789,11 @@ body[data-page="qc"] [data-tab="problemlog"]{ display:none !important; }
   </section>
 
   <section id="tab-problemlog" class="hidden">
+    <div class="subtabs" id="plogSubtabs">
+      <button type="button" class="subtab-btn active" data-plogsub="ringkasan">📊 Ringkasan Problem</button>
+      <button type="button" class="subtab-btn" data-plogsub="input">➕ Input Problem</button>
+    </div>
+    <div id="plogSub-input" class="hidden">
     <div class="panel">
       <h2>Catat Temuan Problem (CAP Format) <span class="n" id="plogModeLabel"></span></h2>
       <form id="plogForm">
@@ -871,6 +902,12 @@ body[data-page="qc"] [data-tab="problemlog"]{ display:none !important; }
         <span id="plogMsg" style="margin-left:10px;color:var(--green);font-size:12.5px;font-weight:700;"></span>
       </form>
     </div>
+    </div>
+    <div id="plogSub-ringkasan">
+    <div class="panel">
+      <h2>Ringkasan Problem <span class="n">sesuai filter di bawah</span></h2>
+      <div class="kpi-grid" id="plogKpi"></div>
+    </div>
     <div class="panel">
       <h2>Daftar Temuan <span class="n" id="plogCount"></span></h2>
       <div class="filters">
@@ -893,6 +930,7 @@ body[data-page="qc"] [data-tab="problemlog"]{ display:none !important; }
         <button class="btn small" id="plogExportExcel" style="margin-left:auto;">📊 Ekspor Excel</button>
       </div>
       <div id="plogList"><div class="empty">Belum ada temuan.</div></div>
+    </div>
     </div>
   </section>
 
@@ -1661,23 +1699,39 @@ function renderCharts(wk, byProblem){
   }
 }
 
+let hotSort = 'pct';      // 'pct' = urut persentase, 'qty' = urut jumlah reject
+let lastHotWk = [];
 function renderHotlistReject(wk){
+  lastHotWk = wk;
+  const byQty = hotSort === 'qty';
   const box = document.getElementById('hotlistReject');
-  const ranked = wk.filter(e => e.qtyProduction!=null && e.qtyProduction>0 && e.totalReject!=null && e.totalReject>0).map(e => ({ entry: e, pct: e.rejectPercentage!=null ? e.rejectPercentage : (e.totalReject/e.qtyProduction*100) })).sort((a,b)=> b.pct - a.pct).slice(0,10);
+  const ranked = wk.filter(e => e.totalReject!=null && e.totalReject>0 && (byQty || (e.qtyProduction!=null && e.qtyProduction>0)))
+    .map(e => ({ entry: e, pct: (e.qtyProduction!=null && e.qtyProduction>0) ? (e.rejectPercentage!=null ? e.rejectPercentage : (e.totalReject/e.qtyProduction*100)) : null }))
+    .sort((a,b)=> byQty ? ((b.entry.totalReject - a.entry.totalReject) || ((b.pct||0) - (a.pct||0))) : ((b.pct - a.pct) || (b.entry.totalReject - a.entry.totalReject)))
+    .slice(0,10);
   if(ranked.length===0){ box.innerHTML = '<div class="empty">Belum ada data reject pada periode ini.</div>'; return; }
-  const maxPct = ranked[0].pct;
+  const maxVal = byQty ? ranked[0].entry.totalReject : ranked[0].pct;
   box.innerHTML = ranked.map((r,i)=>{
     const e = r.entry; const rank = i+1; const rankCls = rank<=3 ? 'rank-'+rank : '';
     const rankColor = colorForName(e.machine+e.problemType);
     const rowStyle = rank>3 ? `style="border-left:4px solid ${rankColor};"` : '';
-    const barPct = maxPct>0 ? Math.round((r.pct/maxPct)*100) : 0;
+    const val = byQty ? e.totalReject : r.pct; const barPct = maxVal>0 ? Math.round((val/maxVal)*100) : 0;
     const fire = rank===1 ? '🔥🔥🔥' : rank===2 ? '🔥🔥' : rank===3 ? '🔥' : '';
     const ph = (url,label)=> `<div class="hot-photo">${url ? `<img class="hot-thumb" src="${esc(url)}" data-lightbox="${esc(url)}" alt="Foto ${label}" title="Foto ${label} (klik untuk perbesar)" loading="lazy">` : `<div class="hot-thumb hot-thumb-empty">–</div>`}<span>${label}</span></div>`;
     const thumb = `<div class="hot-thumbs">${ph(e.photoProblem,'Problem')}${ph(e.photoNc,'NC')}</div>`;
-    return `<div class="hot-row ${rankCls}" ${rowStyle}><div class="hot-rank">#${rank}</div>${thumb}<div class="hot-info"><div class="hot-name">${esc(e.machine)} · ${esc(e.problemType)} ${fire?'<span class="hot-fire">'+fire+'</span>':''}</div><div class="hot-sub">${esc(e.date)}${e.projectNumber?' · '+esc(e.projectNumber):''}</div><div class="hot-qcrow"><span class="hot-qc">👤 QC: ${esc(e.qc||'-')}</span>${hotDetect(e)}</div><div class="hot-bar-wrap"><div class="hot-bar" style="width:${barPct}%;${rank>3?`background:${rankColor};`:''}"></div></div></div><div class="hot-stats"><div class="hot-reject">${r.pct.toFixed(2)}%</div><div class="hot-pct">${e.totalReject.toLocaleString('id-ID')} / ${e.qtyProduction.toLocaleString('id-ID')} unit</div></div></div>`;
+    const fmtN = n => n.toLocaleString('id-ID');
+    const statsHtml = byQty
+      ? `<div class="hot-reject">${fmtN(e.totalReject)} unit</div><div class="hot-pct">${r.pct!=null ? r.pct.toFixed(2)+'% dari '+fmtN(e.qtyProduction)+' unit' : 'qty produksi belum diisi'}</div>`
+      : `<div class="hot-reject">${r.pct.toFixed(2)}%</div><div class="hot-pct">${fmtN(e.totalReject)} / ${fmtN(e.qtyProduction)} unit</div>`;
+    return `<div class="hot-row ${rankCls}" ${rowStyle}><div class="hot-rank">#${rank}</div>${thumb}<div class="hot-info"><div class="hot-name">${esc(e.machine)} · ${esc(e.problemType)} ${fire?'<span class="hot-fire">'+fire+'</span>':''}</div><div class="hot-sub">${esc(e.date)}${e.projectNumber?' · '+esc(e.projectNumber):''}</div><div class="hot-qcrow"><span class="hot-qc">👤 QC: ${esc(e.qc||'-')}</span>${hotDetect(e)}</div><div class="hot-bar-wrap"><div class="hot-bar" style="width:${barPct}%;${rank>3?`background:${rankColor};`:''}"></div></div></div><div class="hot-stats">${statsHtml}</div></div>`;
   }).join('');
   bindLightboxTriggers(box);
 }
+document.querySelectorAll('.hot-sort-btn').forEach(b=>b.addEventListener('click', ()=>{
+  hotSort = b.dataset.hotsort;
+  document.querySelectorAll('.hot-sort-btn').forEach(x=>x.classList.toggle('active', x === b));
+  renderHotlistReject(lastHotWk);
+}));
 
 function renderBarList(elId, pairs){
   const box = document.getElementById(elId); if(!box) return;
@@ -2067,6 +2121,10 @@ function renderProblemLogList(){
   if(fs) list = list.filter(l => l.status === fs);
 
   document.getElementById('plogCount').textContent = list.length ? '('+list.length+')' : '';
+  const cntStatus = st => list.filter(l=>l.status===st).length;
+  document.getElementById('plogKpi').innerHTML = [
+    ['blue','Total Temuan',list.length], ['red','Open',cntStatus('Open')], ['amber','In Progress',cntStatus('In Progress')], ['green','Closed',cntStatus('Closed')]
+  ].map(k=>`<div class="kpi ${k[0]}"><div class="kpi-label">${k[1]}</div><div class="kpi-value">${k[2]}</div></div>`).join('');
   const box = document.getElementById('plogList');
   if(list.length===0){ box.className=''; box.innerHTML = '<div class="empty">Belum ada temuan.</div>'; return; }
   box.className = 'plog-list';
@@ -2177,6 +2235,7 @@ function startEditProblemLog(l){
   document.getElementById('plogCancelBtn').style.display = 'inline-block';
   document.getElementById('plogModeLabel').textContent = '(mode edit)';
   document.querySelector('.tab-btn[data-tab="problemlog"]').click();
+  setPlogSub('input');
   document.getElementById('plogForm').scrollIntoView({behavior:'smooth', block:'start'});
 }
 
@@ -2222,7 +2281,14 @@ document.getElementById('plog-photo-problem').addEventListener('change', (e)=>{ 
 document.getElementById('plog-photo-action').addEventListener('change', (e)=>{ plogFilesAction.push(...Array.from(e.target.files)); e.target.value = ''; renderPlogPreviews(); });
 document.getElementById('plog-attach-cm1').addEventListener('change', (e)=>{ plogFilesAction.push(...Array.from(e.target.files)); e.target.value = ''; renderPlogPreviews(); });
 document.getElementById('plog-attach-cm2').addEventListener('change', (e)=>{ plogFilesAction2.push(...Array.from(e.target.files)); e.target.value = ''; renderPlogPreviews(); });
-document.getElementById('plogCancelBtn').addEventListener('click', resetProblemLogForm);
+/* Sub-tab Problem Log: Ringkasan Problem / Input Problem */
+function setPlogSub(which){
+  document.querySelectorAll('#plogSubtabs .subtab-btn').forEach(b=>b.classList.toggle('active', b.dataset.plogsub === which));
+  document.getElementById('plogSub-input').classList.toggle('hidden', which !== 'input');
+  document.getElementById('plogSub-ringkasan').classList.toggle('hidden', which !== 'ringkasan');
+}
+document.querySelectorAll('#plogSubtabs .subtab-btn').forEach(b=>b.addEventListener('click', ()=>setPlogSub(b.dataset.plogsub)));
+document.getElementById('plogCancelBtn').addEventListener('click', ()=>{ resetProblemLogForm(); setPlogSub('ringkasan'); });
 
 document.getElementById('plog-project').addEventListener('change', (e)=>{
   const proj = normStr(e.target.value);
@@ -2277,6 +2343,7 @@ document.getElementById('plogForm').addEventListener('submit', async (e)=>{
     if(isEdit){ const i = problemLogs.findIndex(x=>x.id===id); if(i>=0) problemLogs[i] = local; }
     else { problemLogs.unshift(local); }
     resetProblemLogForm();
+    if(isEdit){ setPlogSub('ringkasan'); showToast('Perubahan tersimpan ✓'); }   // selesai edit: kembali ke daftar
     msg.style.color='var(--green)'; msg.textContent='Tersimpan ✓';
     setTimeout(()=>msg.textContent='', 1500);
     renderProblemLogList(); renderMonitor(); refreshProjectOptions(); renderProblemLog();
