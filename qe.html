@@ -645,6 +645,25 @@ body[data-page="qe"] .week-nav{ display:none !important; }
 
 #ringkasan-year{ min-width:130px; }
 @media(max-width:700px){ #ringkasan-year{ width:100%; } }
+
+/* Problem Log dari Rekap NC */
+.ncs-row{ display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:14px; background:var(--card-soft); margin-bottom:8px; border-left:4px solid #f0687c; }
+.ncs-row.progress{ border-left-color:#f6b73c; } .ncs-row.closed{ border-left-color:#4ecb8e; }
+.ncs-main{ flex:1; min-width:0; }
+.ncs-top{ display:flex; flex-wrap:wrap; gap:8px; align-items:baseline; font-size:13px; font-weight:700; }
+.ncs-top .dim{ color:var(--text-dim); font-weight:600; font-size:12px; }
+.ncs-sub{ font-size:12.5px; margin:3px 0 6px; font-weight:600; }
+.ncs-meta{ display:flex; flex-wrap:wrap; gap:6px; }
+.ncs-chip{ font-size:11px; font-weight:800; padding:2px 9px; border-radius:8px; background:#fff; color:var(--text-dim); }
+.ncs-chip.red{ background:var(--red-soft); color:#c0394f; }
+.ncs-chip.none{ background:#fff2d6; color:#b07a10; }
+.ncs-chip.st-open{ background:var(--red-soft); color:#c0394f; } .ncs-chip.st-progress{ background:#fff2d6; color:#b07a10; } .ncs-chip.st-closed{ background:#dff6ea; color:#1f9d63; }
+.ncs-rc{ font-size:12px; margin-top:6px; font-weight:600; } .ncs-rc.empty{ color:#b07a10; }
+.ncs-photos{ display:flex; gap:6px; flex-shrink:0; }
+.ncs-photos img{ width:46px; height:46px; border-radius:10px; object-fit:cover; cursor:zoom-in; }
+.plog-nc-banner{ background:var(--blue-soft); color:var(--blue); border-radius:12px; padding:10px 14px; font-size:12.5px; font-weight:700; margin-bottom:12px; }
+@media(max-width:700px){ .ncs-row{ flex-wrap:wrap; } .ncs-row .btn{ width:100%; } #mp-year{ width:100%; } }
+#mp-year{ min-width:130px; }
 </style>
 </head>
 <body class="locked" data-page="qe" data-default-tab="pilot">
@@ -741,7 +760,7 @@ body[data-page="qe"] .week-nav{ display:none !important; }
     </div>
     <div class="dash-grid">
       <div class="panel g-5">
-        <h2>Tren Problem Harian <span class="n" id="rangeLabel2"></span></h2>
+        <h2><span id="trendTitle">Tren Problem Harian</span> <span class="n" id="rangeLabel2"></span></h2>
         <div class="chart-box" style="height:100%;"><canvas id="trendChart"></canvas></div>
       </div>
       <div class="panel g-3">
@@ -775,6 +794,7 @@ body[data-page="qe"] .week-nav{ display:none !important; }
     <div class="panel">
       <h2>Monitoring Program &amp; Proses</h2>
       <div class="project-summary-row">
+        <select id="mp-year"><option value="">Semua Tahun</option></select>
         <select id="mp-project"><option value="">- Pilih program -</option></select>
         <span style="color:var(--text-dim);font-size:12.5px;font-weight:600;">Klik tombol status pada tiap proses untuk mengubah: Belum &rarr; Proses &rarr; Selesai.</span>
       </div>
@@ -808,6 +828,8 @@ body[data-page="qe"] .week-nav{ display:none !important; }
       <h2>Catat Temuan Problem (CAP Format) <span class="n" id="plogModeLabel"></span></h2>
       <form id="plogForm">
         <input type="hidden" id="plog-id">
+        <input type="hidden" id="plog-ncentry">
+        <div id="plogNcBanner" class="plog-nc-banner hidden"></div>
         <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr;">
           <div class="field"><label>Tanggal Temuan</label><input type="date" id="plog-date" required></div>
           <div class="field"><label>Nomor Project</label><input type="text" id="plog-project" list="projectList" placeholder="cth. MBG 50 / PMB 181" required><datalist id="projectList"></datalist></div>
@@ -917,6 +939,17 @@ body[data-page="qe"] .week-nav{ display:none !important; }
     <div class="panel">
       <h2>Ringkasan Problem <span class="n">sesuai filter di bawah</span></h2>
       <div class="kpi-grid" id="plogKpi"></div>
+    </div>
+    <div class="panel" id="ncsPanel">
+      <h2>Temuan dari Rekap NC Project <span class="n" id="ncsCount"></span></h2>
+      <div style="color:var(--text-dim);font-size:12.5px;margin-bottom:10px;font-weight:600;">Entri Input Harian dengan <b style="color:var(--red);">% Reject &gt; 10%</b> (sama dengan Rekap NC Project). Klik <b>Edit</b> untuk menambahkan Root Cause, tindakan perbaikan, dan data CAP lainnya.</div>
+      <div class="ringkasan-filter">
+        <label>Tahun:</label><select id="ncs-year"><option value="">Semua Tahun</option></select>
+        <label>Program (Monitoring Pilot):</label><select id="ncs-program"><option value="">Semua Program</option></select>
+        <label>Tampilkan:</label>
+        <select id="ncs-state"><option value="">Semua</option><option value="belum">Belum ada Root Cause</option><option value="sudah">Sudah ada Root Cause</option></select>
+      </div>
+      <div id="ncsList"></div>
     </div>
     <div class="panel">
       <h2>Daftar Temuan <span class="n" id="plogCount"></span></h2>
@@ -1160,7 +1193,8 @@ async function loadAll(){
       verifiedBy: r.verified_by||'',
       photosProblem: Array.isArray(r.photos_problem)? r.photos_problem : [],
       photosAction: Array.isArray(r.photos_action)? r.photos_action : [],
-      photosAction2: Array.isArray(r.photos_action2)? r.photos_action2 : []
+      photosAction2: Array.isArray(r.photos_action2)? r.photos_action2 : [],
+      ncEntryId: r.nc_entry_id || ''
     }));
   }catch(err){ console.error('Gagal memuat problem_logs:', err); problemLogs = []; }
   await loadPilot();
@@ -1666,14 +1700,37 @@ function renderRingkasan(){
 let trendChartInst = null, distChartInst = null;
 const CHART_COLORS = ['#4a9fe0','#9b7ff0','#4dd0c1','#4ecb8e','#f07fb0','#f6b73c','#f0687c','#8fa2b8'];
 
+function buildTrendBuckets(start, end, gran){
+  const labels = [], bucketOf = {};
+  const mark = (a,b,idx)=>{ for(const d = new Date(a); d <= b; d.setDate(d.getDate()+1)) bucketOf[fmt(d)] = idx; };
+  if(gran === 'month'){
+    for(let ms = firstOfMonth(start); ms <= end; ms = addMonths(ms,1)){
+      const me = lastOfMonth(ms);
+      labels.push(ms.toLocaleDateString('id-ID',{ month:'short', year:'numeric' }));
+      mark(ms < start ? start : ms, me > end ? end : me, labels.length-1);
+    }
+  } else if(gran === 'week'){
+    for(let ws = mondayOf(start); ws <= end; ws = addDays(ws,7)){
+      const a = ws < start ? start : ws, we = addDays(ws,6), b = we > end ? end : we;
+      labels.push(a.getTime() === b.getTime() ? fmtDisplay(a) : fmtDisplay(a) + ' – ' + fmtDisplay(b));
+      mark(a, b, labels.length-1);
+    }
+  } else {
+    for(const d = new Date(start); d <= end; d.setDate(d.getDate()+1)){ bucketOf[fmt(d)] = labels.length; labels.push(fmtDisplay(new Date(d))); }
+  }
+  return { labels, bucketOf };
+}
+
 function renderCharts(wk, byProblem){
   if(typeof Chart === 'undefined') return;
   const { start, end } = getPeriodRange();
-  const days = []; const cursor = new Date(start);
-  while(cursor <= end){ days.push(fmt(cursor)); cursor.setDate(cursor.getDate()+1); }
-  const countsByDate = {}; wk.forEach(e=>{ countsByDate[e.date] = (countsByDate[e.date]||0) + 1; });
-  const trendLabels = days.map(d=> fmtDisplay(new Date(d+'T00:00:00')));
-  const trendData = days.map(d=> countsByDate[d]||0);
+  // Rentang "Bebas": >= 60 hari -> per bulan, >= 15 hari -> per minggu, selain itu per hari
+  const spanDays = Math.round((end - start)/86400000) + 1;
+  const gran = (periodMode === 'custom') ? (spanDays >= 60 ? 'month' : (spanDays >= 15 ? 'week' : 'day')) : 'day';
+  const { labels: trendLabels, bucketOf } = buildTrendBuckets(start, end, gran);
+  const trendData = trendLabels.map(()=>0);
+  wk.forEach(e=>{ const i = bucketOf[e.date]; if(i !== undefined) trendData[i]++; });
+  const tt = document.getElementById('trendTitle'); if(tt) tt.textContent = 'Tren Problem ' + ({ day:'Harian', week:'Mingguan', month:'Bulanan' })[gran];
 
   const trendCtx = document.getElementById('trendChart').getContext('2d');
   if(trendChartInst) trendChartInst.destroy();
@@ -1965,27 +2022,24 @@ function renderNcMatrix(){
     if(k && registeredKeys.has(k)) projectKeysInEntries.add(normStr(e.projectNumber));
   });
 
+  const yrSel = document.getElementById('mp-year').value;
   let cols;
-  if(prog){
+  if(prog || yrSel){
+    const pilotAll = new Set(pilotOrderIndex().keys());
+    const keysSel = prog === '__tanpa__' ? null : pilotProjectKeys(yrSel, prog);
     const entriesInProgram = highNcEntries.filter(e => {
       const k = projectKey(e.projectNumber);
       if(!k || !registeredKeys.has(k)) return false;
-      const pm = pmap[normStr(e.projectNumber)];
-      if(pm === prog) return true;
-      const progsMatch = pilotDocs.some(d =>
-        (d.programs||[]).some(p => normStr(p) === normStr(prog) && projectKey(p) === k)
-      );
-      return progsMatch;
+      return prog === '__tanpa__' ? !pilotAll.has(k) : keysSel.has(k);
     });
-    cols = Array.from(new Set(entriesInProgram.map(e => normStr(e.projectNumber))))
-      .sort(naturalCompare)
+    cols = sortByPilotOrder(Array.from(new Set(entriesInProgram.map(e => normStr(e.projectNumber)))))
       .map(p => ({ label: p, es: entriesInProgram.filter(e => normStr(e.projectNumber) === p) }));
   } else {
-    const names = Array.from(projectKeysInEntries).sort(naturalCompare);
+    const names = sortByPilotOrder(Array.from(projectKeysInEntries));
     cols = names.map(n => ({ label: n, es: highNcEntries.filter(e => normStr(e.projectNumber) === n) }));
   }
 
-  document.getElementById('ncmScope').textContent = (prog ? prog+' · ' : '') + `NC > ${NC_HIGH_THRESHOLD}%`;
+  document.getElementById('ncmScope').textContent = (monitorProgLabel(prog) ? monitorProgLabel(prog)+' · ' : '') + `NC > ${NC_HIGH_THRESHOLD}%`;
 
   if(!cols.length || !master.proses.length){
     tbl.innerHTML = `<tbody><tr><td class="empty">Belum ada data NC di atas ${NC_HIGH_THRESHOLD}% untuk project yang terdaftar di monitoring pilot.<br><span style="font-size:11px;">Pastikan nomor project di Input Harian sama dengan program di Monitoring Pilot (mis. "MBG 53" vs "MBG53" dianggap sama).</span></td></tr></tbody>`;
@@ -2032,22 +2086,46 @@ function renderRegisteredProjectsInfo(){
   </div>`;
 }
 
+/* ---- Program & urutan project mengacu ke dokumen Monitoring Pilot (QE) ---- */
+function pilotProjectKeys(year, docId){
+  let docs = pilotDocs;
+  if(year) docs = docs.filter(d => pilotDocYear(d) === year);
+  if(docId) docs = docs.filter(d => d.id === docId);
+  const set = new Set();
+  docs.forEach(d => (d.programs||[]).forEach(p => { const k = projectKey(p); if(k) set.add(k); }));
+  return set;
+}
+function pilotOrderIndex(){            // urutan project = urutan dokumen pilot, lalu urutan program di dalam dokumen
+  const m = new Map(); let i = 0;
+  pilotDocs.forEach(d => (d.programs||[]).forEach(p => { const k = projectKey(p); if(k && !m.has(k)) m.set(k, i++); }));
+  return m;
+}
+function sortByPilotOrder(list){
+  const idx = pilotOrderIndex(), pos = x => idx.has(projectKey(x)) ? idx.get(projectKey(x)) : 1e9;
+  return list.slice().sort((x,y) => (pos(x) - pos(y)) || naturalCompare(x,y));
+}
+function monitorProgLabel(prog){
+  const yr = (document.getElementById('mp-year')||{}).value || '';
+  if(prog === '__tanpa__') return 'Tanpa Program';
+  const d = prog ? pilotDocs.find(x => x.id === prog) : null;
+  return [yr, d ? d.title : ''].filter(Boolean).join(' · ');
+}
 function programProjects(prog){
-  const pm = projectProgramMap();
-  const target = normStr(prog);
+  const yr = (document.getElementById('mp-year')||{}).value || '';
   const all = new Set(projectList());
-  pilotDocs.forEach(d => { (d.programs||[]).forEach(p => { const pn = normStr(p); if(pn) all.add(pn); }); });
-  return Array.from(all).filter(p => {
-    const k = projectKey(p);
-    return (pm[p] || 'Tanpa Program') === prog || projectKey(p) === projectKey(prog);
-  }).sort(naturalCompare);
+  pilotDocs.forEach(d => (d.programs||[]).forEach(p => { const n = normStr(p); if(n) all.add(n); }));
+  let list;
+  if(prog === '__tanpa__'){ const pk = new Set(pilotOrderIndex().keys()); list = Array.from(all).filter(p => !pk.has(projectKey(p))); }
+  else { const keys = pilotProjectKeys(yr, prog); list = Array.from(all).filter(p => keys.has(projectKey(p))); }
+  return sortByPilotOrder(list);
 }
 
 function renderMonitorPilot(){
   const chips = document.getElementById('mpPilotChips'), list = document.getElementById('mpPilotList'); if(!chips || !list) return;
   const prog = document.getElementById('mp-project').value;
-  const projSet = prog ? new Set(programProjects(prog)) : null;
-  document.getElementById('mpPilotScope').textContent = prog || 'Semua program';
+  const yrSel = document.getElementById('mp-year').value;
+  const projSet = (prog || yrSel) ? new Set(programProjects(prog)) : null;
+  document.getElementById('mpPilotScope').textContent = monitorProgLabel(prog) || 'Semua program';
   const procOf = l => processOfMachine(l.machine) || l.process || '';
   const logs = problemLogs.filter(l => phaseToCauseCode(l.phase)==='PP' && (!projSet || projSet.has(normStr(l.projectNumber))));
   const known = new Set(master.proses);
@@ -2070,12 +2148,14 @@ function renderMonitorPilot(){
 }
 function renderMonitor(){
   const sec = document.getElementById('tab-monitor'); if(!sec) return;
-  const sel = document.getElementById('mp-project');
-  const projects = projectList(); const cur = sel.value;
-  const pmap = projectProgramMap(); const NOPROG_SEL = 'Tanpa Program';
-  const selNames = Array.from(new Set(projects.map(p=>pmap[p] || NOPROG_SEL))).sort((x,y)=> ((x===NOPROG_SEL)-(y===NOPROG_SEL)) || naturalCompare(x,y));
-  sel.innerHTML = '<option value="">- Pilih program -</option>' + selNames.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('');
-  if(selNames.includes(cur)) sel.value = cur;
+  const sel = document.getElementById('mp-project'), selY = document.getElementById('mp-year');
+  const cur = sel.value, curY = selY.value;
+  const years = Array.from(new Set(pilotDocs.map(pilotDocYear).filter(Boolean))).sort().reverse();
+  selY.innerHTML = '<option value="">Semua Tahun</option>' + years.map(y => `<option value="${y}">${y}</option>`).join('');
+  if(years.includes(curY)) selY.value = curY;
+  const docsSel = pilotDocs.filter(d => !selY.value || pilotDocYear(d) === selY.value).slice().sort((x,y) => naturalCompare(x.title||'', y.title||''));
+  sel.innerHTML = '<option value="">- Pilih program -</option>' + docsSel.map(d => `<option value="${esc(d.id)}">${esc(d.title)}</option>`).join('') + '<option value="__tanpa__">— Tanpa Program —</option>';
+  if(cur === '__tanpa__' || docsSel.some(d => d.id === cur)) sel.value = cur;
   const kpi = document.getElementById('mpKpi'); const pipe = document.getElementById('mpPipeline');
   const oldLog = pipe.parentElement.querySelector('.mp-log-panel'); if(oldLog) oldLog.remove();
   const program = sel.value; const projs = program ? programProjects(program) : []; const projSet = new Set(projs);
@@ -2107,6 +2187,7 @@ function renderMonitor(){
   renderNcMatrix();
 }
 document.getElementById('mp-project').addEventListener('change', renderMonitor);
+document.getElementById('mp-year').addEventListener('change', renderMonitor);
 
 /* PROBLEM LOG */
 let plogFilesProblem = [], plogFilesAction = [], plogFilesAction2 = [];
@@ -2135,6 +2216,92 @@ function renderProblemLog(){
 
 function plogPhaseClass(ph){ if(!ph) return 'cat'; if(ph==='Pilot Production' || ph==='PP3K') return 'ph-pp'; if(ph==='Production') return 'ph-prod'; if(ph==='Inspection') return 'ph-insp'; return 'cat'; }
 
+/* ---- Problem Log berdasarkan Rekap NC Project ---- */
+let ncsYear = '', ncsProgram = '', ncsState = '';
+function setSelectValue(id, val){
+  const sel = document.getElementById(id); if(!sel) return;
+  if(val && ![...sel.options].some(o => o.value === val)){ const o = document.createElement('option'); o.value = val; o.textContent = val; sel.appendChild(o); }
+  sel.value = val || '';
+}
+function showNcBanner(entryId){
+  const box = document.getElementById('plogNcBanner'); if(!box) return;
+  const e = entryId ? entries.find(x => x.id === entryId) : null;
+  if(!e){ box.classList.add('hidden'); box.innerHTML = ''; return; }
+  const pct = entryRejectPctSafe(e);
+  box.innerHTML = `🔗 Berdasarkan Rekap NC: <b>${esc(e.projectNumber||'-')}</b> · ${esc(e.machine||'-')} · ${esc(e.date||'')} — NC ${entryNc(e)}${pct!=null ? ' · Reject '+pct.toFixed(1)+'%' : ''}`;
+  box.classList.remove('hidden');
+}
+function refreshNcsFilters(){
+  const selY = document.getElementById('ncs-year'), selP = document.getElementById('ncs-program');
+  if(!selY || !selP) return;
+  const years = Array.from(new Set(pilotDocs.map(pilotDocYear).filter(Boolean))).sort().reverse();
+  selY.innerHTML = '<option value="">Semua Tahun</option>' + years.map(y => `<option value="${y}">${y}</option>`).join('');
+  if(ncsYear && !years.includes(ncsYear)) ncsYear = '';
+  selY.value = ncsYear;
+  const docs = pilotDocs.filter(d => !ncsYear || pilotDocYear(d) === ncsYear).slice().sort((a,b) => naturalCompare(a.title||'', b.title||''));
+  selP.innerHTML = '<option value="">Semua Program</option>' + docs.map(d => `<option value="${esc(d.id)}">${esc(d.title)}</option>`).join('') + '<option value="__tanpa__">— Tanpa Program —</option>';
+  if(ncsProgram && ncsProgram !== '__tanpa__' && !docs.some(d => d.id === ncsProgram)) ncsProgram = '';
+  selP.value = ncsProgram;
+  document.getElementById('ncs-state').value = ncsState;
+}
+function renderNcSource(){
+  const box = document.getElementById('ncsList'); if(!box) return;
+  let list = entries.filter(isHighNc);
+  if(ncsProgram === '__tanpa__'){ const pk = new Set(pilotOrderIndex().keys()); list = list.filter(e => !pk.has(projectKey(e.projectNumber))); }
+  else if(ncsYear || ncsProgram){ const keys = pilotProjectKeys(ncsYear, ncsProgram); list = list.filter(e => keys.has(projectKey(e.projectNumber))); }
+  const logByEntry = new Map(); problemLogs.forEach(l => { if(l.ncEntryId) logByEntry.set(l.ncEntryId, l); });
+  if(ncsState === 'belum') list = list.filter(e => { const l = logByEntry.get(e.id); return !l || !l.rootCause; });
+  else if(ncsState === 'sudah') list = list.filter(e => { const l = logByEntry.get(e.id); return l && l.rootCause; });
+  list.sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  document.getElementById('ncsCount').textContent = list.length ? '(' + list.length + ')' : '';
+  if(!list.length){ box.innerHTML = '<div class="empty">Tidak ada entri NC di atas ' + NC_HIGH_THRESHOLD + '% untuk filter ini.</div>'; return; }
+  const MAX = 50, shown = list.slice(0, MAX);
+  const cut = (t,n) => { t = String(t||''); return t.length > n ? t.slice(0,n) + '…' : t; };
+  const thumb = (url,label) => url ? `<img src="${esc(url)}" data-lightbox="${esc(url)}" alt="Foto ${label}" title="Foto ${label}" loading="lazy">` : '';
+  box.innerHTML = shown.map(e => {
+    const l = logByEntry.get(e.id), pct = entryRejectPctSafe(e);
+    const stCls = l ? (l.status === 'Closed' ? 'closed' : l.status === 'In Progress' ? 'progress' : 'open') : 'none';
+    const chip = l ? `<span class="ncs-chip st-${stCls}">${esc(l.status)}</span>` : '<span class="ncs-chip none">Belum ada CAP</span>';
+    const rc = (l && l.rootCause) ? `<div class="ncs-rc"><b>Root Cause:</b> ${esc(cut(l.rootCause,150))}</div>` : '<div class="ncs-rc empty">Root Cause belum diisi</div>';
+    return `<div class="ncs-row ${stCls}"><div class="ncs-main">
+      <div class="ncs-top"><b class="mono">${esc(e.projectNumber||'-')}</b><span>${esc(e.machine||'-')}</span><span class="dim">${esc(entryProc(e)||'')}</span><span class="dim">${esc(e.date||'')}</span></div>
+      <div class="ncs-sub">${esc(e.problemType||'-')}${e.desc ? ' — ' + esc(cut(e.desc,110)) : ''}</div>
+      <div class="ncs-meta"><span class="ncs-chip red">Reject ${pct!=null ? pct.toFixed(1) : '-'}%</span><span class="ncs-chip">NC ${entryNc(e)}</span><span class="ncs-chip">QC: ${esc(e.qc||'-')}</span>${chip}</div>${rc}</div>
+      <div class="ncs-photos">${thumb(e.photoProblem,'Problem')}${thumb(e.photoNc,'NC')}</div>
+      <button type="button" class="btn small" data-ncs-edit="${esc(e.id)}">✏️ ${l ? 'Edit' : 'Tambah Root Cause'}</button></div>`;
+  }).join('') + (list.length > MAX ? `<div class="empty" style="margin-top:6px;">Menampilkan ${MAX} terbaru dari ${list.length} entri. Persempit dengan filter di atas.</div>` : '');
+  box.querySelectorAll('[data-ncs-edit]').forEach(b => b.addEventListener('click', () => startPlogFromNc(b.dataset.ncsEdit)));
+  bindLightboxTriggers(box);
+}
+function startPlogFromNc(entryId){
+  const e = entries.find(x => x.id === entryId); if(!e) return;
+  const linked = problemLogs.find(l => l.ncEntryId === entryId);
+  if(linked){ startEditProblemLog(linked); return; }          // sudah pernah dibuat: langsung edit
+  resetProblemLogForm();
+  const k = projectKey(e.projectNumber);
+  const doc = pilotDocs.find(d => (d.programs||[]).some(p => projectKey(p) === k));
+  const pct = entryRejectPctSafe(e);
+  document.getElementById('plog-ncentry').value = e.id;
+  document.getElementById('plog-date').value = e.date || fmt(new Date());
+  document.getElementById('plog-project').value = e.projectNumber || '';
+  document.getElementById('plog-program').value = doc ? doc.title : (projectProgramMap()[normStr(e.projectNumber)] || '');
+  document.getElementById('plog-phase').value = 'Pilot Production';
+  setSelectValue('plog-process', entryProc(e));
+  setSelectValue('plog-machine', e.machine || '');
+  document.getElementById('plog-standard').value = 'Reject ≤ ' + NC_HIGH_THRESHOLD + '%';
+  document.getElementById('plog-actual').value = 'NC ' + entryNc(e) + (pct!=null ? ' · Reject ' + pct.toFixed(1) + '%' : '') + (e.qtyProduction ? ' (' + e.totalReject + ' / ' + e.qtyProduction + ')' : '');
+  document.getElementById('plog-problem').value = [e.problemType, e.desc].filter(Boolean).join(' — ');
+  showNcBanner(e.id);
+  document.getElementById('plogSubmitBtn').textContent = 'Simpan Temuan';
+  document.getElementById('plogCancelBtn').style.display = 'inline-block';
+  document.getElementById('plogModeLabel').textContent = '(dari Rekap NC)';
+  setPlogSub('input');
+  document.getElementById('plogForm').scrollIntoView({behavior:'smooth', block:'start'});
+}
+document.getElementById('ncs-year').addEventListener('change', e => { ncsYear = e.target.value; refreshNcsFilters(); renderNcSource(); });
+document.getElementById('ncs-program').addEventListener('change', e => { ncsProgram = e.target.value; refreshNcsFilters(); renderNcSource(); });
+document.getElementById('ncs-state').addEventListener('change', e => { ncsState = e.target.value; renderNcSource(); });
+
 function renderProblemLogList(){
   const fp = document.getElementById('plog-filt-project').value;
   const fpr = document.getElementById('plog-filt-program').value;
@@ -2152,6 +2319,7 @@ function renderProblemLogList(){
   document.getElementById('plogKpi').innerHTML = [
     ['blue','Total Temuan',list.length], ['red','Open',cntStatus('Open')], ['amber','In Progress',cntStatus('In Progress')], ['green','Closed',cntStatus('Closed')]
   ].map(k=>`<div class="kpi ${k[0]}"><div class="kpi-label">${k[1]}</div><div class="kpi-value">${k[2]}</div></div>`).join('');
+  refreshNcsFilters(); renderNcSource();
   const box = document.getElementById('plogList');
   if(list.length===0){ box.className=''; box.innerHTML = '<div class="empty">Belum ada temuan.</div>'; return; }
   box.className = 'plog-list';
@@ -2225,6 +2393,7 @@ function renderProblemLogList(){
 function startEditProblemLog(l){
   plogEditingId = l.id;
   document.getElementById('plog-id').value = l.id;
+  document.getElementById('plog-ncentry').value = l.ncEntryId || ''; showNcBanner(l.ncEntryId || '');
   document.getElementById('plog-date').value = l.date || '';
   document.getElementById('plog-project').value = l.projectNumber || '';
   document.getElementById('plog-program').value = l.program || '';
@@ -2269,6 +2438,7 @@ function startEditProblemLog(l){
 function resetProblemLogForm(){
   document.getElementById('plogForm').reset();
   document.getElementById('plog-id').value = '';
+  document.getElementById('plog-ncentry').value = ''; showNcBanner('');
   plogEditingId = null;
   plogFilesProblem = []; plogFilesAction = []; plogFilesAction2 = [];
   plogExistingProblem = []; plogExistingAction = []; plogExistingAction2 = [];
@@ -2336,6 +2506,7 @@ document.getElementById('plogForm').addEventListener('submit', async (e)=>{
   const btn = document.getElementById('plogSubmitBtn'); const msg = document.getElementById('plogMsg');
   const isEdit = !!plogEditingId; const id = isEdit ? plogEditingId : uid();
   const data = {
+    ncEntryId: document.getElementById('plog-ncentry').value,
     date: document.getElementById('plog-date').value, projectNumber: normStr(document.getElementById('plog-project').value),
     program: normStr(document.getElementById('plog-program').value), phase: document.getElementById('plog-phase').value,
     verifProcess: document.getElementById('plog-verifprocess').value.trim(), process: document.getElementById('plog-process').value,
@@ -2361,16 +2532,18 @@ document.getElementById('plogForm').addEventListener('submit', async (e)=>{
     for(const f of plogFilesProblem){ photosProblem.push(await uploadPhoto(f, `plog-${id}-prob-${Date.now()}-${Math.random().toString(36).slice(2,6)}`)); }
     for(const f of plogFilesAction){ photosAction.push(await uploadPhoto(f, `plog-${id}-act-${Date.now()}-${Math.random().toString(36).slice(2,6)}`)); }
     for(const f of plogFilesAction2){ photosAction2.push(await uploadPhoto(f, `plog-${id}-act2-${Date.now()}-${Math.random().toString(36).slice(2,6)}`)); }
-    const row = { date: data.date, project_number: data.projectNumber, program: data.program, phase: data.phase, verif_process: data.verifProcess, process: data.process, machine: data.machine, category: data.category, standard: data.standard, actual: data.actual, problem: data.problem, root_cause: data.rootCause, action: data.action, action2: data.action2, preventive: data.preventive, impl_date: data.implDate || null, impl_date2: data.implDate2 || null, pic: data.pic, pic2: data.pic2, result1: data.result1, result2: data.result2, status: data.status, close_date: data.closeDate || null, verified_by: data.verifiedBy, photos_problem: photosProblem, photos_action: photosAction, photos_action2: photosAction2 };
-    let error;
-    if(isEdit){ ({ error } = await sb.from('problem_logs').update(row).eq('id', id)); }
-    else { ({ error } = await sb.from('problem_logs').insert({ id, ...row })); }
+    const row = { nc_entry_id: data.ncEntryId || null, date: data.date, project_number: data.projectNumber, program: data.program, phase: data.phase, verif_process: data.verifProcess, process: data.process, machine: data.machine, category: data.category, standard: data.standard, actual: data.actual, problem: data.problem, root_cause: data.rootCause, action: data.action, action2: data.action2, preventive: data.preventive, impl_date: data.implDate || null, impl_date2: data.implDate2 || null, pic: data.pic, pic2: data.pic2, result1: data.result1, result2: data.result2, status: data.status, close_date: data.closeDate || null, verified_by: data.verifiedBy, photos_problem: photosProblem, photos_action: photosAction, photos_action2: photosAction2 };
+    const saveLog = () => isEdit ? sb.from('problem_logs').update(row).eq('id', id) : sb.from('problem_logs').insert({ id, ...row });
+    let { error } = await saveLog();
+    let ncColMissing = false;
+    if(error && /nc_entry_id/i.test(error.message||'')){ ncColMissing = true; delete row.nc_entry_id; ({ error } = await saveLog()); }   // kolom belum dibuat: simpan tanpa tautan
     if(error){ showToast('Gagal menyimpan: '+error.message); btn.disabled=false; msg.textContent=''; return; }
     const local = { id, ...data, photosProblem, photosAction, photosAction2 };
     if(isEdit){ const i = problemLogs.findIndex(x=>x.id===id); if(i>=0) problemLogs[i] = local; }
     else { problemLogs.unshift(local); }
     resetProblemLogForm();
-    if(isEdit){ setPlogSub('ringkasan'); showToast('Perubahan tersimpan ✓'); }   // selesai edit: kembali ke daftar
+    if(isEdit || data.ncEntryId){ setPlogSub('ringkasan'); showToast(isEdit ? 'Perubahan tersimpan ✓' : 'Temuan tersimpan ✓'); }   // dari daftar: kembali ke daftar
+    if(ncColMissing) setTimeout(()=>showToast('⚠ Tautan ke Rekap NC belum tersimpan: buat kolom nc_entry_id di Supabase (lihat petunjuk SQL)'), 700);
     msg.style.color='var(--green)'; msg.textContent='Tersimpan ✓';
     setTimeout(()=>msg.textContent='', 1500);
     renderProblemLogList(); renderMonitor(); refreshProjectOptions(); renderProblemLog();
